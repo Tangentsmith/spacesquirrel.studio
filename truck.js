@@ -2,13 +2,21 @@
 // truck or its button up and down to squash it, sideways to lean it. Click the button for its menu:
 // Color, Lights, Door and Wheels.
 //
-// The truck is rendered in Blender as layers (truck/*.webp, made by tools/truck): the truck with
-// white paint and with black paint, the door at more angles, the front wheels at many steering
-// angles and the light the headlights add. They are linear light one stop down; this script
-// composes them in linear light (a paint color is black paint plus the color times the difference)
-// and puts the stop back, so any color, the lights, the door and the wheels all come out as Blender
-// would render them. The door and the wheels show the frame nearest, never a blend. Squash and lean
-// are a 2D squash and slant of the truck; the dark disk it stands on stays put under it.
+// The truck stands on Greg's own stage, as his Blender viewport shows it (29 November 2026: "I want
+// the viewport background in this scene to be part of the new graphic on the website including the
+// grid on the ground"): stage.webp, rendered in the scene's view transform (AgX) with the truck
+// unseen but casting its real shadow, Blender's floor grid drawn on. Over it:
+//   - beams.webp, what the headlights add to the stage, added as light (mix-blend-mode: plus-lighter),
+//     shown while the lights are on;
+//   - the truck, composed here from its layers (truck/*.webp, made by tools/truck): white paint and
+//     black paint, the door at more angles, the front wheels at many steering angles and the light
+//     the lights add to it. They are linear light; this script composes them in linear light (a paint
+//     color is black paint plus the color times the difference) and puts the result through
+//     Blender's AgX (agx_lut.png, a table made by Blender itself), so any color, the lights, the
+//     door and the wheels all come out as Blender renders them. The door and the wheels show the
+//     frame nearest, never a blend.
+// Squash and lean are a 2D squash and slant of the truck and its beams about where it meets the
+// ground (CSS transforms); the stage, and the shadow in it, stay put.
 //
 // The buttons are drawn as Kneady draws its own (Kneady's draw.py, _draw_buttons): a dark circle
 // edged in the region's color, its icon in a lighter shade of that color with a dark edge, filled
@@ -23,10 +31,11 @@
   // the truck's files are fetched with this script's own ?v=, so a new version of the page loads
   // the new renders, not ones the browser kept from before (GitHub Pages lets it keep them 10 minutes)
   const VERSION = (document.currentScript && new URL(document.currentScript.src).search) || '';
-  const canvas = stage.querySelector('canvas');
+  const canvas = stage.querySelector('.truck-canvas');
   const ctx = canvas.getContext('2d');
+  const beamsEl = stage.querySelector('.beams');
   const svg = stage.querySelector('svg');
-  const hint = stage.querySelector('.stage-hint');
+  const hint = document.querySelector('.stage-hint');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg';
 
@@ -47,30 +56,57 @@
   const S = { hue: 0, sat: 1, val: 0.873, lights: true, door: 0, steer: 0, sy: 1, lean: 0 };
   const SY_MIN = 0.6, SY_MAX = 1.3, LEAN_MAX = 0.3;
   let M = null;                                     // truck.json
-  let W = 1000, H = 800;                            // the render's size; coordinates below are in it
-  // The canvas reaches PAD of the render past the stage on every side (style.css), so a stretched
-  // or leaning truck isn't cut off at the stage's edge. OX, OY: where the render starts in it.
-  const PAD = 0.2;
-  let OX = 0, OY = 0;
+  let W = 1000, H = 800;                            // the stage's size; coordinates below are in it
 
-  // ----- loading and decoding the layers -----
-  const LIN = new Float32Array(256);
-  for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
-  const ENC = new Uint8ClampedArray(4097);
-  for (let i = 0; i <= 4096; i++) { const l = i / 4096; ENC[i] = Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055)); }
-  const enc = l => ENC[l <= 0 ? 0 : l >= 1 ? 4096 : (l * 4096 + 0.5) | 0];
+  // ----- decoding the layers: their 8 bits back to linear light (tools/truck's encode) -----
+  const DEC = new Float32Array(256);
+  function decoder(e) {
+    const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    const enc = l => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055;
+    const y0 = enc(e.s0), logmax = Math.log2(1 + (e.max / e.scale - e.s0) / e.k);
+    for (let i = 0; i < 256; i++) {
+      const y = i / 255;
+      DEC[i] = y <= y0 ? lin(y) * e.scale : (e.s0 + e.k * (Math.pow(2, (y - y0) / (1 - y0) * logmax) - 1)) * e.scale;
+    }
+  }
+
+  // ----- Blender's AgX: a cube of its output, log-spaced; trilinear between its points -----
+  let LUT = null, LN = 0, LLO = 0, LK = 0, LEPS = 0, LMAX = 0;
+  function lutFrom(img, m) {
+    const { d, w } = pixels(img), n = m.n;
+    LUT = new Float32Array(n * n * n * 3);
+    for (let g = 0; g < n; g++) for (let b = 0; b < n; b++) for (let r = 0; r < n; r++) {
+      const s = 4 * (g * w + b * n + r), o = 3 * ((g * n + b) * n + r);
+      LUT[o] = d[s]; LUT[o + 1] = d[s + 1]; LUT[o + 2] = d[s + 2];
+    }
+    LN = n; LLO = m.lo; LK = (n - 1) / (m.hi - m.lo); LEPS = Math.pow(2, m.lo); LMAX = n - 1 - 1e-4;
+  }
+  // linear light (straight, not premultiplied) to sRGB bytes through AgX, into out[o..o+2]
+  function agx(out, o, r, g, b) {
+    let tr = (Math.log2((r > 0 ? r : 0) + LEPS) - LLO) * LK, tg = (Math.log2((g > 0 ? g : 0) + LEPS) - LLO) * LK, tb = (Math.log2((b > 0 ? b : 0) + LEPS) - LLO) * LK;
+    tr = tr < 0 ? 0 : tr > LMAX ? LMAX : tr; tg = tg < 0 ? 0 : tg > LMAX ? LMAX : tg; tb = tb < 0 ? 0 : tb > LMAX ? LMAX : tb;
+    const ir = tr | 0, ig = tg | 0, ib = tb | 0, fr = tr - ir, fg = tg - ig, fb = tb - ib;
+    const n = LN, dR = 3, dB = 3 * n, dG = 3 * n * n, p = 3 * ((ig * n + ib) * n + ir);
+    for (let c = 0; c < 3; c++) {
+      const q = p + c;
+      const c00 = LUT[q] + (LUT[q + dR] - LUT[q]) * fr, c01 = LUT[q + dB] + (LUT[q + dB + dR] - LUT[q + dB]) * fr;
+      const c10 = LUT[q + dG] + (LUT[q + dG + dR] - LUT[q + dG]) * fr, c11 = LUT[q + dG + dB] + (LUT[q + dG + dB + dR] - LUT[q + dG + dB]) * fr;
+      const c0 = c00 + (c01 - c00) * fb, c1 = c10 + (c11 - c10) * fb;
+      out[o + c] = c0 + (c1 - c0) * fg + 0.5;
+    }
+  }
 
   // an image, once loaded. Its load event, not decode(): decode() turned down good images when
   // several large ones were decoding at once ("The source image cannot be decoded")
-  function image(name) {
+  function image(name, ext = '.webp') {
     return new Promise((done, fail) => {
       const img = new Image();
       img.onload = () => done(img);
       img.onerror = () => fail(new Error('could not load ' + name));
-      img.src = ROOT + name + '.webp' + VERSION;
+      img.src = ROOT + name + ext + VERSION;
     });
   }
-  // an image's straight sRGB bytes, 4 a pixel
+  // an image's straight bytes, 4 a pixel
   function pixels(img) {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -85,7 +121,7 @@
     for (let i = 0; i < n; i++) {
       const al = opaque ? 1 : d[4 * i + 3] / 255;
       a[i] = al;
-      p[3 * i] = LIN[d[4 * i]] * al; p[3 * i + 1] = LIN[d[4 * i + 1]] * al; p[3 * i + 2] = LIN[d[4 * i + 2]] * al;
+      p[3 * i] = DEC[d[4 * i]] * al; p[3 * i + 1] = DEC[d[4 * i + 1]] * al; p[3 * i + 2] = DEC[d[4 * i + 2]] * al;
     }
     return { p, a, w, h };
   }
@@ -93,14 +129,10 @@
   // bytes (a quarter of the memory), decoded at the pixels a frame covers
   const L = { doorA: [], doorB: [], wheels: [] };
 
-  // ----- composing -----
+  // ----- composing: the truck's area, every pixel the truck covers -----
   let work = null, composed = null, tint = null, cImg = null, tImg = null, mask = null;
+  const MARGIN = 16;                                // the canvas reaches this far round the area, for the outline
   function rect(r) { return { x: r[0], y: r[1], w: r[2], h: r[3] }; }
-  function union(rs) {
-    const x0 = Math.min(...rs.map(r => r.x)), y0 = Math.min(...rs.map(r => r.y));
-    const x1 = Math.max(...rs.map(r => r.x + r.w)), y1 = Math.max(...rs.map(r => r.y + r.h));
-    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-  }
   function hsv(h, s, v) {                           // Blender's HSV node: the values come out linear
     h = ((h % 1) + 1) % 1 * 6; const i = Math.floor(h), f = h - i;
     const p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
@@ -120,48 +152,30 @@
   const doorFrame = k => k === 0 ? null : L.doorA[k] && L.doorB[k] ? [L.doorA[k], L.doorB[k]] : undefined;
   const wheelFrame = k => L.wheels[k];
 
-  // a pixel of linear light, premultiplied, the stop put back: its highlights rolled off as
-  // Khronos PBR Neutral rolls them, a glow over the page where it has no alpha of its own (the
-  // beams), written as straight sRGB bytes
-  const START = 0.76, DD = 1 - START;
-  function put(out, o, r, g, b, al, scale) {
-    r *= scale; g *= scale; b *= scale;
-    const peak = r > g ? (r > b ? r : b) : (g > b ? g : b);
-    const glow = peak > 1 ? 1 : peak;
-    const oa = al > glow ? al : glow;
-    if (peak > START) {
-      const np = 1 - DD * DD / (peak + DD - START), k = np / peak;
-      const mix = 1 - 1 / (0.15 * (peak - np) + 1);
-      r = (r * k) * (1 - mix) + np * mix; g = (g * k) * (1 - mix) + np * mix; b = (b * k) * (1 - mix) + np * mix;
-    }
-    if (oa > 0.002) {
-      const inv = 1 / oa;
-      out[o] = enc(r * inv); out[o + 1] = enc(g * inv); out[o + 2] = enc(b * inv); out[o + 3] = oa * 255 + 0.5;
-    } else out[o + 3] = 0;
-  }
-
   function compose() {
-    if (!M || !L.A) return;
+    if (!M || !L.A || !LUT) return;
+    stage.classList.toggle('lights-off', !S.lights);   // the beams over the stage, and the page's headline
     const [cr, cg, cb] = hsv(S.hue, S.sat, S.val);
-    const D = M.door, Wh = M.wheels, Li = M.lights;
+    const D = M.door, Wh = M.wheels;
     const df = nearest(S.door, D.frames, doorFrame);              // null: the door shut
     const wf = nearest((S.steer + 1) / 2, Wh.frames - 1, wheelFrame);
     const dA = df && df[0], dB = df && df[1];
-    const out = cImg.data, tout = tImg.data, scale = M.scale;
-    const ww = work.w, wh = work.h;
+    const out = cImg.data, tout = tImg.data, lp = L.lights.p, lit = S.lights;
+    const ww = work.w, wh = work.h, X0 = work.x, Y0 = work.y;
     for (let y = 0; y < wh; y++) {
-      const gy = y + work.y;
+      const gy = y + Y0;
       for (let x = 0; x < ww; x++) {
-        const gx = x + work.x, gi = gy * W + gx, oi = y * ww + x;
-        let ar = L.A.p[3 * gi], ag = L.A.p[3 * gi + 1], ab = L.A.p[3 * gi + 2], al = L.A.a[gi];
-        let br = L.B.p[3 * gi], bg = L.B.p[3 * gi + 1], bb = L.B.p[3 * gi + 2];
+        const gx = x + X0, i = y * ww + x, o = 4 * i;
+        let al = L.A.a[i];
+        let ar = L.A.p[3 * i], ag = L.A.p[3 * i + 1], ab = L.A.p[3 * i + 2];
+        let br = L.B.p[3 * i], bg = L.B.p[3 * i + 1], bb = L.B.p[3 * i + 2];
         // the door at the frame nearest its opening
         if (dA && gx >= D.x && gx < D.x + D.w && gy >= D.y && gy < D.y + D.h) {
           const q = 4 * ((gy - D.y) * D.w + (gx - D.x)), da = dA.d, db = dB.d;
           al = da[q + 3] / 255;
           const bl = db[q + 3] / 255;
-          ar = LIN[da[q]] * al; ag = LIN[da[q + 1]] * al; ab = LIN[da[q + 2]] * al;
-          br = LIN[db[q]] * bl; bg = LIN[db[q + 1]] * bl; bb = LIN[db[q + 2]] * bl;
+          ar = DEC[da[q]] * al; ag = DEC[da[q + 1]] * al; ab = DEC[da[q + 2]] * al;
+          br = DEC[db[q]] * bl; bg = DEC[db[q + 1]] * bl; bb = DEC[db[q + 2]] * bl;
         }
         // the paint: black paint plus the color times what white paint adds
         let r = br + cr * (ar - br), g = bg + cg * (ag - bg), b = bb + cb * (ab - bb);
@@ -170,18 +184,18 @@
           const q = 4 * ((gy - Wh.y) * Wh.w + (gx - Wh.x)), wd = wf.d, wa = wd[q + 3] / 255;
           if (wa > 0) {
             const k = 1 - wa;
-            r = LIN[wd[q]] * wa + r * k; g = LIN[wd[q + 1]] * wa + g * k; b = LIN[wd[q + 2]] * wa + b * k;
+            r = DEC[wd[q]] * wa + r * k; g = DEC[wd[q + 1]] * wa + g * k; b = DEC[wd[q + 2]] * wa + b * k;
             al = wa + al * k;
           }
         }
-        mask[oi] = al;
-        // the light the headlights add, on the truck, in the air and on the floor: it moves with the truck
-        if (S.lights && L.lights && gx >= Li.x && gx < Li.x + Li.w && gy >= Li.y && gy < Li.y + Li.h) {
-          const li = 3 * ((gy - Li.y) * Li.w + (gx - Li.x));
-          r += L.lights.p[li]; g += L.lights.p[li + 1]; b += L.lights.p[li + 2];
-        }
-        put(out, 4 * oi, r, g, b, al, scale);
-        tout[4 * oi + 3] = al * 255 + 0.5;
+        mask[i] = al;
+        tout[o + 3] = al * 255 + 0.5;
+        if (al < 0.002) { out[o + 3] = 0; continue; }
+        // the light the lights add, where the truck is: round it, beams.webp has it on the stage
+        if (lit) { r += lp[3 * i] * al; g += lp[3 * i + 1] * al; b += lp[3 * i + 2] * al; }
+        const inv = 1 / al;
+        agx(out, o, r * inv, g * inv, b * inv);
+        out[o + 3] = al * 255 + 0.5;
       }
     }
     composed.getContext('2d').putImageData(cImg, 0, 0);
@@ -189,14 +203,7 @@
     outlineFor();
   }
 
-  // The disk the truck stands on (truck/disk.webp): black, feathered by distance on the ground round
-  // the truck, made by tools/truck at half size. Greg, 22 November 2026: the floor "needs to just be a
-  // disk with very feathered edges that's darker than the page background", in place of the rendered
-  // floor with its orange and the truck's reflection, then "It needs to extend past the bottom of the
-  // rear tires".
-  let diskImg = null;
   // the outline: the truck's shape grown by the band, less the shape itself
-  const MARGIN = 16;
   let outline = null;
   function outlineFor() {
     if (!tint) return;
@@ -225,23 +232,25 @@
     const y = G.y + (p.y - G.y) / sy;
     return { x: G.x + (p.x - G.x + S.lean * (y - G.y)) / sx, y };
   }
-  let drawQueued = false;
+  // an element over the stage at rect r (stage pixels), squashed and leaned with the truck
+  function place(el, r) {
+    el.style.left = (100 * r.x / W) + '%'; el.style.top = (100 * r.y / H) + '%';
+    el.style.width = (100 * r.w / W) + '%'; el.style.height = (100 * r.h / H) + '%';
+  }
+  function follow(el, r) {
+    const G = ground(), [sx, sy] = squash();
+    el.style.transformOrigin = `${100 * (G.x - r.x) / r.w}% ${100 * (G.y - r.y) / r.h}%`;
+    el.style.transform = sx === 1 && sy === 1 && S.lean === 0 ? '' : `matrix(${sx},0,${-S.lean},${sy},0,0)`;
+  }
+  let drawQueued = false, canvasRect = null;
   function draw() {
     drawQueued = false;
     if (!composed) return;
-    const G = ground(), [sx, sy] = squash();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // the disk, still, under the truck
-    if (diskImg) {
-      const d = M.disk;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(diskImg, OX + d.x, OY + d.y, d.w, d.h);
-    }
-    ctx.setTransform(sx, 0, -S.lean, sy, OX + G.x - sx * G.x + S.lean * G.y, OY + G.y - sy * G.y);
-    ctx.drawImage(composed, work.x, work.y);
-    if (active && !drag && outline) ctx.drawImage(outline, work.x - MARGIN, work.y - MARGIN);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(composed, MARGIN, MARGIN);
+    if (active && !drag && outline) ctx.drawImage(outline, 0, 0);
+    follow(canvas, canvasRect);
+    if (beamsEl) follow(beamsEl, M.beams);
     drawButtons();
   }
   function redraw() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(draw); } }
@@ -261,7 +270,7 @@
     wheels: { name: 'Wheels', across: true },
   };
   const RING = ['color', 'lights', 'door', 'wheels'];  // the first at the top, then clockwise
-  let unit = 1;                                         // canvas units in a CSS pixel
+  let unit = 1;                                         // stage pixels in a CSS pixel
   const radius = () => RADIUS_PX * unit;
   function centers() {
     const c = toScreen({ x: M.truck.center[0], y: M.truck.center[1] });
@@ -325,7 +334,7 @@
   function drawButtons() {
     svg.replaceChildren();
     if (!M || !active || drag || !shown) return;
-    const root = el('g', { transform: `translate(${OX},${OY})` }, svg);
+    const root = el('g', {}, svg);
     const r = radius(), scale = r / 14, cs = centers();
     for (const k in cs) {
       const c = cs[k], def = BUTTONS[k], on = lit(k), under = hover === k;
@@ -349,9 +358,9 @@
 
   // ----- hover, as Kneady does it: the truck, its button, its menu -----
   let active = false, shown = true, hover = null, menuOpen = false, hideTimer = 0, drag = null;
-  function toCanvas(e) {                            // a pointer, in the render's coordinates
-    const b = canvas.getBoundingClientRect();
-    return { x: (e.clientX - b.left) / b.width * canvas.width - OX, y: (e.clientY - b.top) / b.height * canvas.height - OY };
+  function toCanvas(e) {                            // a pointer, in the stage's coordinates
+    const b = stage.getBoundingClientRect();
+    return { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H };
   }
   function onTruck(p) {
     const q = fromScreen(p);
@@ -487,27 +496,28 @@
 
   // ----- sizes follow the stage: the buttons stay Kneady's size on screen -----
   function resize() {
-    const b = canvas.getBoundingClientRect();
-    if (b.width) unit = canvas.width / b.width;
+    const b = stage.getBoundingClientRect();
+    if (b.width) unit = W / b.width;
     outlineFor();
     redraw();
   }
-  new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(resize).observe(stage);
 
   // ----- start: the truck as it first shows, then the door's and the wheels' other frames -----
   fetch(ROOT + 'truck.json' + VERSION).then(r => r.json()).then(async m => {
     M = m; [W, H] = m.size;
+    decoder(m.encode);
     const doorFrames = m.door.frames, wheelFrames = m.wheels.frames;   // before M (which is m) swaps these for rects
-    M.door = rect(m.door.rect); M.wheels = rect(m.wheels.rect); M.lights = rect(m.lights.rect); M.disk = rect(m.disk.rect);
+    M.door = rect(m.door.rect); M.wheels = rect(m.wheels.rect); M.beams = rect(m.beams.rect);
     M.door.frames = doorFrames; M.wheels.frames = wheelFrames;
     S.hue = m.paint[0]; S.sat = m.paint[1]; S.val = m.paint[2];
-    OX = Math.round(W * PAD); OY = Math.round(H * PAD);
-    canvas.width = W + 2 * OX; canvas.height = H + 2 * OY;
-    svg.setAttribute('viewBox', `0 0 ${canvas.width} ${canvas.height}`);
-    const tr = rect(m.truck.rect);
-    work = union([{ x: tr.x - 4, y: tr.y - 4, w: tr.w + 8, h: tr.h + 8 }, M.door, M.wheels, M.lights]);
-    work.x = Math.max(0, work.x); work.y = Math.max(0, work.y);
-    work.w = Math.min(W - work.x, work.w); work.h = Math.min(H - work.y, work.h);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    // the area composed on every change: the truck, its door and wheels, as its layers cover it
+    work = rect(m.area);
+    canvasRect = { x: work.x - MARGIN, y: work.y - MARGIN, w: work.w + 2 * MARGIN, h: work.h + 2 * MARGIN };
+    canvas.width = canvasRect.w; canvas.height = canvasRect.h;
+    place(canvas, canvasRect);
+    if (beamsEl) place(beamsEl, M.beams);
     composed = document.createElement('canvas'); composed.width = work.w; composed.height = work.h;
     tint = document.createElement('canvas'); tint.width = work.w; tint.height = work.h;
     cImg = new ImageData(work.w, work.h); tImg = new ImageData(work.w, work.h);
@@ -516,8 +526,9 @@
     }
     mask = new Float32Array(work.w * work.h);
     const mid = (M.wheels.frames - 1) / 2;
-    const first = await Promise.all(['base_A', 'base_B', 'wheels_' + mid, 'lights', 'disk'].map(image));
-    L.A = decode(first[0]); L.B = decode(first[1]); L.wheels[mid] = pixels(first[2]); L.lights = decode(first[3], true); diskImg = first[4];
+    const first = await Promise.all([image('base_A'), image('base_B'), image('wheels_' + mid), image('lights'), image('agx_lut', '.png')]);
+    L.A = decode(first[0]); L.B = decode(first[1]); L.wheels[mid] = pixels(first[2]); L.lights = decode(first[3], true);
+    lutFrom(first[4], m.lut);
     resize(); compose(); draw();
     stage.classList.add('is-ready');
     setHint(hintFor());
@@ -530,8 +541,7 @@
 
   // for tests: set the state, hover a button, open the menu
   window.SS_TRUCK = { S, set: o => { Object.assign(S, o); compose(); draw(); }, hover: k => { active = true; hover = k; draw(); },
-                      menu: on => { active = true; setMenu(on); }, ready: () => !!(M && L.A),
-                      state: () => ({ ...S, menuOpen, active, hover, unit, center: M && M.truck.center, ring: radius() * SPACING,
-                                      ox: OX, oy: OY, cw: canvas.width, ch: canvas.height }),
+                      menu: on => { active = true; setMenu(on); }, ready: () => !!(M && L.A && LUT),
+                      state: () => ({ ...S, menuOpen, active, hover, unit, center: M && M.truck.center, ring: radius() * SPACING }),
                       time: () => { const t = performance.now(); compose(); return performance.now() - t; } };
 })();

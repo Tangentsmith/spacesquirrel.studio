@@ -1,0 +1,406 @@
+"""Render the website's truck graphic from Greg's saved truck scene, as his viewport shows it, from
+his own camera (29 November 2026). Opened in a background Blender and never saved:
+
+    blender -b SemitruckCarToon.blend --factory-startup -P render_site.py -- <out dir> <mode> [frame width] [keep=A,B] [show=A,B]
+
+(tools/README.md, "Remaking the truck on the home page", has the whole procedure.)
+
+Greg: "I want the viewport background in this scene to be part of the new graphic on the website
+including the grid on the ground. This scene has a nice ground shadow so we don't have to fake it
+anymore." So the page is now a picture of the scene's own stage with the truck drawn over it:
+
+  plate_off, plate_on   the stage without the truck - the Dark Stage backdrop, the floor and the
+                        truck's real shadow on it - lights off and on, in the scene's own view
+                        transform (AgX), opaque, his camera's frame widened by margins on every side
+                        so it can run the page's whole width. The truck is unseen by the camera but
+                        still there for its shadow; the headlight beams are in plate_on. The grid is
+                        Blender's viewport overlay, which no render draws: pack_site.py draws it.
+  seen_A, seen_B        the truck on its floor, white and black paint, lights off, in AgX, over the
+                        truck's area only: against plate_off they give the truck's reflection in the
+                        floor, which pack_site.py keeps for any paint color
+  door_A_k, door_B_k, door_T_k, door_GA_k, door_GB_k, lights_on, wheels_k
+                        the truck's layers: linear light SCALE times down
+                        (Standard view), transparent, over the truck's area only (a render border, so
+                        the projection is the plate's): truck.js composes them in linear light and
+                        puts them through AgX itself (agx_lut)
+  agx_lut               Blender's AgX as a table: a cube of linear colors, log-spaced, through the
+                        scene's view transform. truck.js reads it to tone the truck as Blender would
+  site.json             where the frame and the truck's area sit in the plate, and the camera, for
+                        pack_site.py's grid
+
+modes: "all" renders everything the page needs. "probe" (plate_off, plate_on, seen_A, seen_B and
+agx_lut only), "plates", "bare", "ref", "box" and "paneltest" are checks along the way (each below).
+"""
+import bpy, sys, os, json, math
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+OUT = argv[0]
+MODE = argv[1] if len(argv) > 1 else 'probe'
+FW = int(argv[2]) if len(argv) > 2 and argv[2].isdigit() else 1500   # his camera frame's width, pixels
+# keep=A,B: objects to render though his viewport hides them (a choice Greg makes for the site)
+KEEP = set(next((a[5:] for a in argv if a.startswith('keep=')), '').split(',')) - {''}
+# show=A,B: glowing panels to leave in the camera's sight, so EEVEE takes their light
+SHOW = set(next((a[5:] for a in argv if a.startswith('show=')), '').split(',')) - {''}
+os.makedirs(OUT, exist_ok=True)
+SCALE = 3.0            # the truck's layers are linear light this many times down: values to 3.0, past
+                       # which AgX shows white anyway, fit in the 8 bits the page gets
+DOOR_FRAMES = 16
+STEER_FRAMES = 17
+
+scene = bpy.context.scene
+O = bpy.data.objects
+body, door, ground = O['Carpaint'], O['DL'], O['Plane']
+r = scene.render
+cam = scene.camera                                   # Greg's: "I've set a camera for the angle I want"
+cd = cam.data
+VIEW = (scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure,
+        scene.view_settings.gamma)
+print('camera', cam.name, 'lens', round(cd.lens, 3), 'view', VIEW, flush=True)
+
+# --- the frame: his camera's (1920 x 1080), FW wide, widened by margins at the same pixels per meter
+cd.sensor_fit = 'HORIZONTAL'
+FH = round(FW * scene.render.resolution_y / scene.render.resolution_x)
+ML, MR = round(0.55 * FW), round(0.55 * FW)
+# below: floor down past the copy and buttons, to the page's first line (Greg: "the grid needs to
+# extend all the way to the bottom of the opening section. Fades off to the first horizontal line").
+# More room below moves nothing above: his frame stays MT from the top.
+MT, MB = round(0.30 * FW), round(0.60 * FW)
+W1, H1 = FW + ML + MR, FH + MT + MB
+sx, sy = cd.shift_x, cd.shift_y
+cd.lens *= FW / W1
+r.resolution_x, r.resolution_y, r.resolution_percentage = W1, H1, 100
+r.pixel_aspect_x = r.pixel_aspect_y = 1.0
+# a shift is in frame widths: the frame's middle moves (MR - ML) / 2 right and (MB - MT) / 2 down
+cd.shift_x = (sx * FW + (MR - ML) / 2.0) / W1
+cd.shift_y = (sy * FW - (MB - MT) / 2.0) / W1
+print('plate %d x %d, his frame at %d, %d, %d x %d' % (W1, H1, ML, MT, FW, FH), flush=True)
+
+def project(p):
+    from bpy_extras.object_utils import world_to_camera_view
+    q = world_to_camera_view(scene, cam, p)
+    return q.x * W1, (1.0 - q.y) * H1, q.z
+
+def setp(obj, key, value):
+    obj[key] = value
+    obj.update_tag()
+
+FRONT = ['RimF.L', 'RimF.R', 'TireF.L', 'TireF.R']
+
+# --- what Greg's viewport shows, not what a render would. He lit the truck in the viewport with
+# some lights and panels hidden there (the eye) but still on for rendering: Stage Key, Fill and the
+# two Rims, two of the panels. A render would bring them all back, so anything hidden in his view
+# layer stays out of these renders too.
+vl = bpy.context.view_layer
+hidden = []
+RENDERS = {'MESH', 'CURVE', 'SURFACE', 'META', 'FONT', 'VOLUME', 'LIGHT', 'POINTCLOUD', 'CURVES'}
+for o in scene.objects:
+    if o.type in RENDERS and (o.hide_get(view_layer=vl) or o.hide_viewport) and not o.hide_render \
+            and o.name not in KEEP:
+        o.hide_render = True
+        hidden.append(o.name)
+print('hidden in his viewport, so out of the renders:', hidden, flush=True)
+# Glowing panels (Plane.*). EEVEE takes light from a glowing surface only while it is in the render.
+# One above his viewport only casts its shadow there, so it is kept out of the camera's sight, its
+# shadow kept. One meant to light the truck is named with show= (Plane.001, 28 November 2026): it
+# stays in sight, and every render takes it in (BOX, below).
+panels = [o for o in scene.objects if o.type == 'MESH' and o.name.startswith('Plane.')]
+for o in panels:
+    if o.visible_camera and not o.hide_render and o.name not in SHOW:
+        o.visible_camera = False
+        print('unseen by the camera, its shadow kept:', o.name, flush=True)
+# His floor fades out from half to 1.25 of its size, but the plane ends at 1: a line along the
+# horizon, past where his frame looks. The plane twice the size, in its own coordinates, ends after
+# its fade has.
+for v in ground.data.vertices:
+    v.co.x *= 2.0; v.co.y *= 2.0
+# EEVEE's shadows need more room at this size than the 512 MB they have ("Shadow buffer full")
+scene.eevee.shadow_pool_size = '2048'
+
+# the truck: what the camera sees of it, the ground and the beams' haze not counted
+truck = [o for o in bpy.data.collections['Truck'].all_objects if o.type in {'MESH', 'CURVE'}
+         and o is not ground and o not in panels and not o.hide_render and o.visible_camera]
+beams = [o for o in scene.objects if o.type == 'VOLUME' and not o.hide_render]
+print('truck objects', len(truck), 'beam volumes', [o.name for o in beams], flush=True)
+
+# --- the truck's area in the plate: round the truck with its door open and its wheels steered,
+# every state a layer shows, and room for its edges
+def truck_box():
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    xs, ys = [], []
+    for o in truck:
+        e = o.evaluated_get(dg)
+        try:
+            m = e.to_mesh()
+        except RuntimeError:
+            continue
+        mw = e.matrix_world
+        ox, oy = [], []
+        for i in range(0, len(m.vertices), 2):
+            x, y, z = project(mw @ m.vertices[i].co)
+            if z > 0:
+                ox.append(x); oy.append(y)
+        e.to_mesh_clear()
+        if ox and DEBUG_BOX:
+            print('  box %-22s x %6.0f..%6.0f y %6.0f..%6.0f' % (o.name, min(ox), max(ox), min(oy), max(oy)), flush=True)
+        xs += ox; ys += oy
+    return min(xs), min(ys), max(xs), max(ys)
+DEBUG_BOX = MODE == 'box'
+boxes = []
+for opened, steer in ((0.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)):
+    setp(door, 'Open', opened); setp(body, 'Steer', steer)
+    boxes.append(truck_box())
+setp(door, 'Open', 0.0); setp(body, 'Steer', 0.0)
+x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
+x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
+pad = 0.06 * (x1 - x0)
+# below the truck: room for its reflection in the floor
+AREA = [max(0, int(x0 - pad)), max(0, int(y0 - pad)), min(W1, int(x1 + pad) + 1), min(H1, int(y1 + 2.5 * pad) + 1)]
+print('truck area', AREA, flush=True)
+
+# Glowing panels left in the camera's sight (show=). Greg, 28 November 2026: "The plane.001 light
+# was supposed to be on and it is missing from the render." EEVEE takes a glowing surface's light
+# only from what is in the render itself. His viewport's camera view draws past the frame, and the
+# panel with it; a render of his frame alone, or of the truck's area alone, has none of it
+# (measured: the truck 0.1105 either way, 0.1433 rendered with the whole stage). So every render of
+# the truck's area takes in the panel too - BOX, cut back to AREA when packed - and pack_site
+# paints the panel itself out of the stage picture, keeping its light.
+def panel_quad(o):
+    dg = bpy.context.evaluated_depsgraph_get()
+    e = o.evaluated_get(dg)
+    m = e.to_mesh()
+    order = list(m.polygons[0].vertices) if len(m.polygons) else range(len(m.vertices))
+    pts = [project(e.matrix_world @ m.vertices[i].co) for i in order]
+    e.to_mesh_clear()
+    return pts
+QUADS = {o.name: panel_quad(o) for o in panels if o.name in SHOW}
+BOX = list(AREA)
+for name, q in QUADS.items():
+    print('shown panel', name, 'corners in the plate', [(round(x), round(y), round(z, 2)) for x, y, z in q], flush=True)
+    xs = [p[0] for p in q]; ys = [p[1] for p in q]
+    BOX = [max(0, min(BOX[0], int(min(xs)) - 8)), max(0, min(BOX[1], int(min(ys)) - 8)),
+           min(W1, max(BOX[2], int(max(xs)) + 9)), min(H1, max(BOX[3], int(max(ys)) + 9))]
+print('render box', BOX, flush=True)
+if MODE == 'box':
+    sys.exit(0)
+if MODE == 'paneltest':                  # where EEVEE takes a glowing panel's light from
+    setp(body, 'Lights', 0.0)
+    r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '32'
+    for name, box in (('frame', (ML, MT, ML + FW, MT + FH)), ('area', tuple(AREA)), ('box', tuple(BOX)),
+                      ('full', None)):
+        r.use_border = r.use_crop_to_border = box is not None
+        if box:
+            bx0, by0, bx1, by1 = box
+            r.border_min_x, r.border_max_x = bx0 / W1, bx1 / W1
+            r.border_min_y, r.border_max_y = 1.0 - by1 / H1, 1.0 - by0 / H1
+        r.filepath = os.path.join(OUT, 'panel_%s_%s.exr' % (name, 'shown' if SHOW else 'hidden'))
+        bpy.ops.render.render(write_still=True)
+    sys.exit(0)
+if MODE == 'ref':                        # his frame alone, lights on: to compare choices
+    setp(body, 'Lights', 1.0)
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x = ML / W1, (ML + FW) / W1
+    r.border_min_y, r.border_max_y = 1.0 - (MT + FH) / H1, 1.0 - MT / H1
+    r.image_settings.file_format = 'PNG'
+    r.filepath = os.path.join(OUT, 'reference_' + ('_'.join(sorted(KEEP)) or 'asis') + '.png')
+    bpy.ops.render.render(write_still=True)
+    sys.exit(0)
+
+with open(os.path.join(OUT, 'site.json'), 'w') as f:
+    json.dump({'plate': [W1, H1], 'frame': [ML, MT, FW, FH], 'area': AREA, 'box': BOX,
+               'panels': {n: [[x, y] for x, y, z in q] for n, q in QUADS.items()}, 'scale': SCALE,
+               'camera': {'matrix': [list(row) for row in cam.matrix_world], 'lens': cd.lens,
+                          'sensor': cd.sensor_width, 'shift': [cd.shift_x, cd.shift_y]},
+               'view': list(VIEW), 'squash': body.get('Squash'),
+               # the page's first paint color: the scene's own, not a number written into pack_site
+               'paint': [body['Paint Hue'], body['Paint Saturation'], body['Paint Brightness']]},
+              f, indent=1)
+
+r.image_settings.file_format = 'PNG'
+r.image_settings.color_depth = '16'
+
+def look_as_saved():
+    """The scene's own view transform (AgX), opaque: what Greg's viewport shows."""
+    vs = scene.view_settings
+    vs.view_transform, vs.look, vs.exposure, vs.gamma = VIEW
+    r.film_transparent = False
+    r.image_settings.file_format = 'PNG'
+    r.image_settings.color_depth = '16'
+    r.image_settings.color_mode = 'RGB'
+
+def look_linear():
+    """Linear light, transparent, in floating point (OpenEXR): for truck.js to compose. Floats, not
+    8 bits a third of the light down as before, because the headlights' bulbs and the chrome's glints
+    run far past 3, where AgX still brightens them to white; clipped, they came out light gray."""
+    vs = scene.view_settings
+    vs.view_transform, vs.look, vs.exposure, vs.gamma = 'Standard', 'None', 0.0, 1.0
+    r.film_transparent = True
+    r.image_settings.file_format = 'OPEN_EXR'
+    r.image_settings.color_depth = '32'
+    r.image_settings.exr_codec = 'ZIP'
+    r.image_settings.color_mode = 'RGBA'
+
+def border(on):
+    r.use_border = on
+    r.use_crop_to_border = on
+    if on:
+        ax0, ay0, ax1, ay1 = BOX                       # the truck's area, and any panel shown
+        r.border_min_x, r.border_max_x = ax0 / W1, ax1 / W1
+        r.border_min_y, r.border_max_y = 1.0 - ay1 / H1, 1.0 - ay0 / H1
+
+def render(name):
+    bpy.context.view_layer.update()
+    r.use_file_extension = True                      # .png or .exr, as the format is
+    r.filepath = os.path.join(OUT, name)
+    bpy.ops.render.render(write_still=True)
+    print('rendered', name, flush=True)
+
+def paint(white):
+    setp(body, 'Paint Saturation', 0.0)
+    setp(body, 'Paint Brightness', 1.0 if white else 0.0)
+
+def lights(on):
+    setp(body, 'Lights', 1.0 if on else 0.0)
+
+def seen(on):
+    for o in truck:
+        o.visible_camera = on
+
+PAINT = (body['Paint Hue'], body['Paint Saturation'], body['Paint Brightness'])
+
+# --- Blender's AgX as a table -----------------------------------------------------------------
+LUT_N, LUT_LO, LUT_HI = 48, -12.0, 8.0
+def agx_lut():
+    """A cube of LUT_N^3 linear colors, each channel 2^(LO..HI) - 2^LO, laid out LUT_N*LUT_N wide
+    (blue blocks, red across each) by LUT_N high (green), put through the scene's view transform as
+    a render is saved."""
+    import numpy as np
+    n = LUT_N
+    t = np.linspace(0.0, 1.0, n)
+    lin = 2.0 ** (LUT_LO + (LUT_HI - LUT_LO) * t) - 2.0 ** LUT_LO
+    g, b, rr = np.meshgrid(lin, lin, lin, indexing='ij')      # [g][b][r]
+    px = np.ones((n, n * n, 4), dtype=np.float32)
+    px[..., 0] = rr.reshape(n, n * n); px[..., 1] = g.reshape(n, n * n); px[..., 2] = b.reshape(n, n * n)
+    img = bpy.data.images.new('agx_lut', n * n, n, alpha=False, float_buffer=True)
+    for name in ('Linear Rec.709', 'Linear', 'scene_linear'):
+        try:
+            img.colorspace_settings.name = name
+            break
+        except TypeError:
+            pass
+    print('lut colorspace', img.colorspace_settings.name, flush=True)
+    img.pixels.foreach_set(px.ravel())                         # bottom row first: green 0 at the bottom
+    look_as_saved()
+    img.save_render(os.path.join(OUT, 'agx_lut.png'), scene=scene)
+    bpy.data.images.remove(img)
+    with open(os.path.join(OUT, 'agx_lut.json'), 'w') as f:
+        json.dump({'n': n, 'lo': LUT_LO, 'hi': LUT_HI}, f)
+    print('agx lut', n, flush=True)
+agx_lut()
+
+lights(False); paint(False)
+
+# --- the stage: the truck unseen, its shadow and the beams still there -----------------------
+look_as_saved(); border(False)
+setp(body, 'Paint Hue', PAINT[0]); setp(body, 'Paint Saturation', PAINT[1]); setp(body, 'Paint Brightness', PAINT[2])
+seen(False)
+render('plate_off')
+# the stage with no truck at all, not even its shadow. Greg, 29 November 2026: "it would be
+# interesting for the grid background to follow the site when the user scrolls downward. Truck and
+# shadow and lights are left behind": this is the background that stays; the shadow (plate_off
+# against it) goes with the truck
+for o in truck:
+    o.hide_render = True
+render('plate_bare')
+if QUADS:                                # the same without the panels in sight: to paint them out with
+    for n in QUADS:
+        O[n].visible_camera = False
+    render('plate_bare_nopanel')
+    for n in QUADS:
+        O[n].visible_camera = True
+for o in truck:
+    o.hide_render = False
+if MODE == 'bare':
+    sys.exit(0)
+lights(True)
+render('plate_on')
+# the same without the beams' haze: what the lights throw on the floor, apart from the haze
+# itself, which pack_site.py fades out past his frame (the cones run on toward and past his camera)
+for o in beams:
+    o.hide_render = True
+render('plate_on_nohaze')
+for o in beams:
+    o.hide_render = False
+lights(False)
+if MODE == 'plates':                     # the stage alone: the truck's layers sit where they did
+    sys.exit(0)
+
+# --- the truck on its floor, in AgX, over the truck's area: its reflection in the floor --------
+border(True)
+seen(True)
+for white in (True, False):
+    paint(white)
+    render('seen_%s' % ('A' if white else 'B'))
+seen(False)
+render('plate_off_area')                 # the same area of the stage, rendered as the border renders it
+seen(True)
+# the whole scene as Greg's viewport shows it, his frame only: what the page is checked against
+setp(body, 'Paint Hue', PAINT[0]); setp(body, 'Paint Saturation', PAINT[1]); setp(body, 'Paint Brightness', PAINT[2])
+lights(True)
+r.use_border = r.use_crop_to_border = True
+r.border_min_x, r.border_max_x = ML / W1, (ML + FW) / W1
+r.border_min_y, r.border_max_y = 1.0 - (MT + FH) / H1, 1.0 - MT / H1
+render('reference')
+# the truck's area as it first shows (lights on, its paint): the page's poster, before truck.js
+border(True)
+render('poster')
+lights(False)
+# the same state as door_B_0 but in AgX and linear both, front wheels and all: to check the page's
+# AgX table against Blender's own
+paint(False)
+render('check_agx')
+look_linear()
+render('check_lin')
+look_as_saved()
+if MODE == 'probe':
+    sys.exit(0)
+
+# --- the truck's layers, linear, over its area ----------------------------------------------------
+look_linear(); border(True)
+setp(body, 'Steer', 0.0); setp(door, 'Open', 0.0)
+for n in FRONT:
+    O[n].visible_camera = False
+lights(False)
+truck_body = [o for o in truck if o.name not in FRONT]
+for k in range(DOOR_FRAMES + 1):
+    setp(door, 'Open', k / DOOR_FRAMES)
+    ground.hide_render = False
+    for white in (True, False):
+        paint(white)
+        render('door_%s_%d' % ('A' if white else 'B', k))
+    for o in truck_body:
+        o.visible_camera = False
+    for white in (True, False):
+        paint(white)
+        render('door_G%s_%d' % ('A' if white else 'B', k))
+    for o in truck_body:
+        o.visible_camera = True
+    ground.hide_render = True
+    render('door_T_%d' % k)
+ground.hide_render = False
+setp(door, 'Open', 0.0)
+paint(False); lights(True)
+render('lights_on')
+lights(False)
+for n in FRONT:
+    O[n].visible_camera = True
+held = []
+for o in scene.objects:
+    if o.type in {'MESH', 'CURVE', 'VOLUME'} and o.name not in FRONT and not o.hide_render:
+        o.is_holdout = True
+        held.append(o.name)
+for k in range(STEER_FRAMES):
+    setp(body, 'Steer', -1.0 + 2.0 * k / (STEER_FRAMES - 1))
+    render('wheels_%d' % k)
+print('held out', len(held), flush=True)

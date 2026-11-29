@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kneady Controls for Blender — Tangentsmith</title>
 <meta name="description" content="Kneady Controls: tactile controls for anything in Blender. Hover any part of your model and drag to shape it. Free, with Kneady Controls Pro for riggers and studios.">
 <link rel="icon" href="favicon-192.png" sizes="192x192" type="image/png">
@@ -14,89 +14,294 @@
 <meta property="og:url" content="https://tangentsmith.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=943615">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* The home page: Bench (Greg chose it from five layouts, 28 November 2026), the truck on its own
+   stage from his Blender scene, as his viewport shows it, the headline beside it, the copy and the
+   buttons across the column under both. Its styles are its own, here, since no other page uses
+   them; the other pages keep style.css, whose tokens these are. The site is dark only. The page is
+   a size container, so its layout follows the page's width (container queries, cqi / cqw). */
+:root{
+  color-scheme:dark;
+  --sky:#1D1D1D; --paper:#282828; --raised:#303030; --line:#3D3D3D; --well:#161616;
+  --ink:#E6E6E6; --ink-soft:#A8A8A8;
+  --clay:#4772B3; --clay-dark:#2E4F82; --acorn:#FFA032; --acorn-dark:#B86E14; --pro-bg:#232A36;
+  --body:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 1.125rem/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--head-bg,var(--head-top))}
+.page{container:page / inline-size;overflow-x:clip;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+img{max-width:100%;display:block}
+a{color:#7FA6E0;text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--acorn);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin-inline:auto}
+h1,h2,h3{line-height:1.05;letter-spacing:-.03em;margin:0 0 .5em;font-weight:700;text-wrap:balance}
+h1{font-size:clamp(2.6rem,6.2cqi,5.25rem)}
+h2{font-size:clamp(2rem,4cqi,3rem)}
+h3{font-size:1.4rem;letter-spacing:-.01em}
+p{margin:0 0 1em;max-width:62ch}
+.lede{font-size:clamp(1.1rem,1.6cqi,1.3rem);color:var(--ink-soft)}
+
+/* header, as on the site: it stays at the top as you scroll. It starts the color of the top of the
+   truck's backdrop, so the two are one, and turns the page's color as the truck scrolls up under it
+   (Greg: "a nice subtle gradient transitioning into the website background as the user scrolls
+   down"); its color runs the page's full width (the shadow and clip) */
+.site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--head-bg,var(--head-top));
+  box-shadow:0 0 0 100vmax var(--head-bg,var(--head-top));clip-path:inset(0 -100vmax);
+  display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;padding:14px 0;flex-wrap:wrap}
+.wordmark img{height:30px;width:auto}
+.site-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.4rem}
+.site-nav a{color:var(--ink);font-weight:700;text-decoration:none}
+.site-nav a:hover{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--acorn)}
+.site-nav .product-link img{height:30px;width:auto}
+@container page (max-width:828px){
+  .site-head{flex-direction:column;align-items:flex-start;padding:1.1rem 0 .75rem}
+  .wordmark img{height:min(9cqi,34px)}
+  .site-nav{gap:.35rem 1rem;font-size:1rem}.site-nav .product-link img{height:26px}
+}
+
+/* buttons, as on the site */
+.actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.4rem}
+.btn{display:inline-block;font:600 1.05rem/1 var(--body);padding:1rem 1.4rem;border-radius:999px;text-decoration:none;border:2px solid var(--line);cursor:pointer}
+.btn-main{background:var(--clay);color:#fff;border-color:var(--clay);box-shadow:0 5px 0 var(--clay-dark)}
+.btn-main:hover{color:#fff;transform:translateY(2px);box-shadow:0 3px 0 var(--clay-dark)}
+.btn-pro{background:var(--acorn);color:var(--sky);border-color:var(--acorn);box-shadow:0 5px 0 var(--acorn-dark)}
+.btn-pro:hover{color:var(--sky);transform:translateY(2px);box-shadow:0 3px 0 var(--acorn-dark)}
+.btn-quiet{color:var(--ink);background:transparent}
+.btn-quiet:hover{background:var(--raised);border-color:#555}
+@media (prefers-reduced-motion:reduce){.btn-main:hover,.btn-pro:hover{transform:none}}
+
+/* ---- the bench: Greg's truck scene as his Blender viewport shows it (29 November 2026: "I want
+   the viewport background in this scene to be part of the new graphic on the website including the
+   grid on the ground ... The bottom of the frame will fade off and match the background of the
+   website. The top bar will match the top of the backdrop"). The stage is his camera's frame
+   widened on every side (truck/stage.webp), placed so his frame sits on the column: the truck as
+   wide as he last sized it (562 px of a 1120 px column), its right edge on the column's, the
+   headline beside it at his 83 px, centered on the truck's height. Its bottom fades into the page;
+   above, it runs on flat in the backdrop's top color behind the header, which starts that color and
+   turns the page's as the page scrolls.
+   From truck/truck.json, in widths of his frame (--fw): the stage is 2.1 wide, its left 0.55 and its
+   top 0.3 past his frame's; the truck from 0.4513 to 0.978 across, its roof 0.08 and the ground
+   0.4773 below his frame's top. The headline: its widest line ("Build controls") 6.12 of its size,
+   a gap of 0.6, so its size is (truck's left - column's left) / 6.72; a capital's top 0.16 below its
+   box's, four lines 3.87 to the last baseline, so its box's top is 2.095 above the middle of the
+   truck. On a phone the truck comes first, 80% of the width, and the headline goes under it.
+   tools/truck/update_page.py writes the numbers that come from a render (the header's color, the
+   gradient past the stage's sides, the stage's shape, where the truck's layers sit in it). ---- */
+:root{--head-top:#555555}
+.scene-bg,.bench{
+  --frame-top:3rem;
+  --col-left:max(0px,(100cqw - 1120px) / 2);
+  --col-w:calc(100cqw - 2 * var(--col-left));
+  --fw:calc(var(--col-w) * .95277);
+  --frame-left:calc(var(--col-left) + var(--col-w) - var(--fw) * .978);
+  --hl:calc(var(--col-w) * .074137)}
+.bench{position:relative;container-type:inline-size;height:calc(var(--frame-top) + var(--fw) * .47733 + 4rem)}
+/* The stage itself, empty (no truck, no shadow), holds still under the header while the page
+   scrolls over it (Greg: "it would be interesting for the grid background to follow the site when
+   the user scrolls downward. Truck and shadow and lights are left behind"), fading toward the page's
+   color as it goes (his choice of three: the whole page, fading), the header fading with it so the
+   two stay one. Sticky, the page's own height its range; it takes no room (its negative margin), and
+   z-index -1 puts it behind everything, in the same stacking context as the truck's layers, which
+   blend with it (the shadow multiplies, the light adds): nothing between may start a stacking
+   context, so the bench has no z-index and the truck's stage no mask or isolation. */
+/* Its floor runs down to the page's first line, under the copy and buttons, and fades out just above
+   it (Greg: "the grid needs to extend all the way to the bottom of the opening section. Fades off
+   to the first horizontal line"): --fade-end is the line, measured from the stage's top as the page
+   first lays out, --fade-len how far above it the fade starts (the page's script sets both) */
+.scene-bg{position:sticky;z-index:-1;top:var(--head-h,58px);height:calc(100vh - var(--head-h,58px));
+  margin:0 -16px calc(var(--head-h,58px) - 100vh);overflow:hidden;pointer-events:none;opacity:var(--stage-strength,1);
+  -webkit-mask-image:linear-gradient(#000 calc(var(--fade-end,900px) - var(--fade-len,200px)),transparent var(--fade-end,900px));
+  mask-image:linear-gradient(#000 calc(var(--fade-end,900px) - var(--fade-len,200px)),transparent var(--fade-end,900px))}
+.scene-plate{position:absolute;left:calc(16px + var(--frame-left) - var(--fw) * .55);top:calc(var(--frame-top) - var(--fw) * .3);
+  width:calc(var(--fw) * 2.1);height:auto;max-width:none;
+  -webkit-mask-image:linear-gradient(#000 92%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+  mask-image:linear-gradient(#000 92%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
+/* past the stage's sides, on a screen wider than it: the backdrop's own colors, top to bottom */
+.scene-sides{position:absolute;left:0;right:0;top:calc(var(--frame-top) - var(--fw) * .3);
+  height:calc(var(--fw) * 1.46267);
+  background:linear-gradient(#585858 0%,#575757 3.69%,#565656 7.39%,#545454 11.08%,#505050 14.77%,#4B4B4B 18.51%,#444444 22.21%,#3B3B3B 25.9%,#323232 29.59%,#282828 33.33%,#202020 37.03%,#1B1B1B 40.72%,#1E1D1E 44.41%,#070708 48.11%,#0E0E10 51.85%,#141517 55.54%,#0F1011 59.23%,#0C0C0D 62.93%,#090A0A 66.67%,#08090A 70.36%,#080808 74.05%,#080808 77.75%,#070708 81.44%,#070707 85.18%,#070707 88.87%,#060607 92.57%,#060607 100%);
+  -webkit-mask-image:linear-gradient(#000 92%,transparent);mask-image:linear-gradient(#000 92%,transparent)}
+/* the truck's own layers over the stage, scrolling with the page: its shadow (multiplied), the
+   light its lights throw (added), the truck. Their fade into the page is in their pictures. */
+.truck-stage{position:absolute;left:calc(var(--frame-left) - var(--fw) * .55);top:calc(var(--frame-top) - var(--fw) * .3);
+  width:calc(var(--fw) * 2.1);aspect-ratio:3150/2194;touch-action:pan-y}
+.truck-stage>*{position:absolute}
+.truck-stage .shadow{mix-blend-mode:multiply;max-width:none}
+.truck-stage .beams,.truck-stage .pools{mix-blend-mode:plus-lighter;max-width:none}
+.truck-stage.lights-off .beams,.truck-stage.lights-off .pools{visibility:hidden}
+.truck-stage .truck-poster{max-width:none}
+.truck-stage.is-ready .truck-poster{visibility:hidden}
+.truck-stage .truck-canvas{opacity:0;touch-action:none}
+.truck-stage.is-ready .truck-canvas{opacity:1}
+.truck-stage svg{left:0;top:0;width:100%;height:100%;overflow:visible;font-family:var(--body);pointer-events:none}
+.truck-stage.is-active{cursor:grab}.truck-stage.on-button{cursor:pointer}.truck-stage.is-dragging{cursor:grabbing}
+.truck-stage[data-axis="x"]{cursor:ew-resize}.truck-stage[data-axis="y"]{cursor:ns-resize}
+/* lights on: near white by the headlight, barely warmer, and white all across (Greg: "make the copy
+   there a brighter white when the lights are on"; it went from #FFF3DE to a gray #BDBDBD before) */
+@property --lit-near{syntax:"<color>";inherits:true;initial-value:#FFFDF8}
+@property --lit-far{syntax:"<color>";inherits:true;initial-value:#F0F0F0}
+.hero-title{position:absolute;z-index:1;margin:0;left:var(--col-left);top:calc(var(--frame-top) + var(--fw) * .27867 - var(--hl) * 2.095);
+  font-size:var(--hl);width:6.6em;
+  /* lit from the nearer headlight, 0.53 past the box's right edge and 2.5 down: warm white there,
+     cooler and dimmer away */
+  color:var(--ink);background:radial-gradient(farthest-corner at calc(100% + .53em) 2.5em,var(--lit-near),var(--lit-far));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  transition:--lit-near .35s ease,--lit-far .35s ease}
+.bench:has(.lights-off) .hero-title{--lit-near:#A3A3A3;--lit-far:#8C8C8C}
+@media (prefers-reduced-motion:reduce){.hero-title{transition:none}}
+.stage-hint{position:absolute;z-index:1;left:50%;top:calc(var(--frame-top) + var(--fw) * .47733 + 1.2rem);transform:translateX(-50%);font:600 .95rem/1.3 var(--body);color:var(--ink-soft);background:var(--raised);padding:.5rem .9rem;border-radius:999px;pointer-events:none;text-align:center;width:max-content;max-width:92%}
+@container page (max-width:668px){
+  .scene-bg,.bench{--frame-top:1rem;--fw:calc(100cqw * 1.519);--frame-left:calc(100cqw * -.5856)}
+  .bench{height:auto;padding-top:calc(var(--frame-top) + var(--fw) * .47733 + 3.25rem)}
+  .hero-title{position:relative;left:auto;top:auto;width:auto;font-size:clamp(2.4rem,11cqw,3.4rem);
+    background:none;-webkit-text-fill-color:currentColor}
+}
+
+/* everything after the truck draws over its light, so the beams glow behind the words */
+.hero-more,main>.wrap,.site-foot{position:relative;z-index:1}
+
+/* under the truck and the headline, the column's full width: the copy a size up, so its lines stay
+   readable that long, and the buttons in one row (stacked on a phone), quiet like the site's Watch
+   the demo, which went: the demo is the next thing down */
+.hero-more{padding-block:1rem 3.5rem}
+.hero-more .lede{max-width:none;margin:0;font-size:clamp(1.15rem,2cqi,1.55rem);line-height:1.5}
+.hero-more .actions{margin-top:1.75rem}
+@container page (max-width:668px){
+  .hero-more{padding-top:1.25rem}
+  .hero-more .actions{flex-direction:column;align-items:stretch}
+  .hero-more .btn{text-align:center}
+}
+.sec{padding-block:3.5rem;border-top:1px solid var(--line)}
+.pair,.two,.tut,.end{display:grid;gap:1rem 3rem}
+.pair{align-items:end;margin-bottom:2rem}
+.pair h2,.pair .lede{margin:0}
+.end>div{min-width:0}
+@container page (min-width:829px){
+  .pair,.two,.end{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .tut{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+}
+.product-logo{width:min(100%,340px);height:auto;margin:0 0 1.75rem}
+.video{display:block;aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:var(--well)}
+
+.does{display:grid;gap:1.2rem;margin-top:2.5rem}
+.does p{font-size:1.05rem;color:var(--ink-soft);margin:0}
+.does-rules>div{border-top:1px solid var(--line);padding-top:1.1rem}
+.does-rows{gap:0;margin-top:0}
+.does-rows>div{border-top:1px solid var(--line);padding-block:1.2rem;display:grid;gap:.4rem}
+.does-rows>div:last-child{border-bottom:1px solid var(--line)}
+.does-rows h3{margin:0;font-size:1.25rem}
+@container page (min-width:669px){
+  .does-rules{grid-template-columns:repeat(3,minmax(0,1fr));gap:2rem}
+  .does-rows>div{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2rem}
+}
+
+.tiers{display:grid;gap:1.25rem;margin-top:2rem}
+.tier{display:flex;flex-direction:column;align-items:flex-start;min-width:0;border:2px solid var(--line);border-radius:28px;padding:1.75rem;background:var(--paper)}
+.tier-pro{background:var(--pro-bg);border-color:var(--clay)}
+.tier h3{font-size:2rem;margin-bottom:.2em}
+.tier .price{font-weight:700;margin-bottom:1rem}
+.tier ul{margin:0 0 1.5rem;padding-left:1.1rem}
+.tier li{margin:.35rem 0}
+.tier .btn{margin-top:auto}
+@container page (min-width:669px){.tiers{grid-template-columns:1fr 1fr}}
+
+.about-links{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}
+.about-links a{color:var(--ink)}
+.signup-form{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.sr{position:absolute;left:-9999px}
+.signup-form input{flex:1 1 240px;min-width:0;font:inherit;padding:.95rem 1.2rem;border-radius:999px;border:2px solid var(--line);background:#161616;color:var(--ink)}
+.signup-form input::placeholder{color:#777}
+.site-foot{padding:3rem 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;color:var(--ink-soft);font-size:1rem}
+.site-foot nav{display:flex;gap:1.2rem;flex-wrap:wrap}
+.site-foot a{color:var(--ink-soft)}
+</style>
 </head>
 <body>
+<div class="page">
+<!-- the header is its own wrap, so it sticks for the whole page (inside a wrap its own height, it
+     scrolled away) -->
+<header class="site-head wrap">
+  <a class="wordmark" href="/"><img src="brand/tangentsmith_wordmark_white.svg" alt="Tangentsmith" width="6825" height="1316"></a>
+  <nav class="site-nav" aria-label="Main">
+    <a class="product-link" href="#kneady"><img src="brand/kneady_wordmark.svg" alt="Kneady Controls"></a>
+    <a href="#pricing">Free &amp; Pro</a>
+    <a href="support.html">Support</a>
+    <a href="#about">About</a>
+  </nav>
+</header>
+
+<div class="scene-bg" aria-hidden="true">
+  <div class="scene-sides"></div>
+  <img class="scene-plate" src="truck/stage.webp?v=943616" alt="" width="3150" height="2194">
+</div>
+
+<main>
+<section class="hero" aria-labelledby="hero-title">
+<div class="bench">
+  <div class="truck-stage" data-src="truck/" tabindex="0" role="application" aria-label="Kneady controls to try, on a truck: the arrow keys squash and lean it, Enter opens its menu, then 1 changes its color, 2 switches its lights, 3 opens its door and 4 turns its wheels">
+    <img class="shadow" src="truck/shadow.webp?v=943616" alt="" style="left:46.19%;top:47.721%;width:42.476%;height:7.7484%">
+    <img class="pools" src="truck/pools.webp?v=943616" alt="" style="left:0.7619%;top:56.335%;width:41.524%;height:40.246%">
+    <img class="beams" src="truck/beams.webp?v=943616" alt="" style="left:12.73%;top:3.7375%;width:47.397%;height:84.002%">
+    <img class="truck-poster" src="truck/poster.webp?v=943616" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:45.841%;top:23.154%;width:28.444%;height:35.506%">
+    <canvas class="truck-canvas" aria-hidden="true"></canvas>
+    <svg aria-hidden="true"></svg>
+  </div>
+  <h1 id="hero-title" class="hero-title">Build controls anyone can use, right on your model.</h1>
+  <span class="stage-hint">Hover over the truck</span>
+</div>
+<div class="wrap hero-more">
+  <p class="lede">Kneady Controls turns any part of a model into controls. Hover, click and drag to shape parts and access deeper options. Whoever uses your rig, from animators to designers to clients, gets the controls you designed for them, right when they need them.</p>
+  <div class="actions">
+    <!-- TODO: link to the Kneady page on extensions.blender.org -->
+    <a class="btn btn-quiet" href="#pricing">Get Kneady Controls free</a>
+    <!-- TODO: link to the Kneady Pro listing on Superhive (until then, the Pro tier below) -->
+    <a class="btn btn-quiet" href="#pricing">Buy Kneady Controls Pro</a>
+  </div>
+</div>
+</section>
+
 <div class="wrap">
-  <header class="site-head">
-    <a class="wordmark" href="/"><img src="brand/tangentsmith_wordmark_white.svg" alt="Tangentsmith" height="30"></a>
-    <nav class="site-nav" aria-label="Main">
-      <a class="product-link" href="#kneady"><img src="brand/kneady_wordmark.svg" alt="Kneady Controls" height="30"></a>
-      <a href="#pricing">Free &amp; Pro</a>
-      <a href="support.html">Support</a>
-      <a href="#about">About</a>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <h1 id="hero-title">Build controls anyone can use, right on your model.</h1>
-        <p class="lede">Kneady Controls turns any part of a model into controls. Hover, click and drag to shape parts and access deeper options. Whoever uses your rig, from animators to designers to clients, gets the controls you designed for them, right when they need them.</p>
-        <div class="actions">
-          <!-- TODO: link to the Kneady page on extensions.blender.org -->
-          <a class="btn btn-main" href="#pricing">Get Kneady Controls free</a>
-          <!-- TODO: link to the Kneady Pro listing on Superhive (until then, the Pro tier below) -->
-          <a class="btn btn-pro" href="#pricing">Buy Kneady Controls Pro</a>
-          <a class="btn btn-quiet" href="#kneady">Watch the demo</a>
+    <section class="sec" id="kneady" aria-labelledby="kneady-title">
+      <div class="pair">
+        <div>
+          <img class="product-logo" src="brand/kneady_controls_dark.svg" alt="Kneady Controls" width="1000" height="408">
+          <h2 id="kneady-title">Hover. Drag. Done.</h2>
         </div>
-      </div>
-      <div class="truck-stage" data-src="truck/" tabindex="0" role="application" aria-label="Kneady controls to try, on a truck: the arrow keys squash and lean it, Enter opens its menu, then 1 changes its color, 2 switches its lights, 3 opens its door and 4 turns its wheels">
-        <img class="truck-poster" src="truck/poster.webp?v=943615" alt="A red cartoon truck with its headlights on" width="1000" height="800">
-        <canvas aria-hidden="true"></canvas>
-        <svg aria-hidden="true"></svg>
-        <span class="stage-hint">Hover over the truck</span>
-      </div>
-    </section>
-
-    <section id="kneady" aria-labelledby="kneady-title">
-      <div class="band">
-        <img class="product-logo" src="brand/kneady_controls_dark.svg" alt="Kneady Controls" width="1000" height="408">
-        <h2 id="kneady-title">Hover. Drag. Done.</h2>
         <p class="lede">Tactile controls for anything in Blender, right on the model, where your eyes already are.</p>
-        <!-- TODO: replace VIDEO_ID with the demo video's YouTube ID -->
-        <iframe class="video" src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Kneady Controls demo" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-        <div class="does">
-          <div>
-            <h3>Hover a part</h3>
-            <p>Controls appear on the surface right under your mouse. No more digging through an entire UI.</p>
-          </div>
-          <div>
-            <h3>Click and drag</h3>
-            <p>Each drag direction can do something different. Hold Alt mid-drag to fluidly switch, and the whole move undoes in one step. Click to open deeper menus and custom handles.</p>
-          </div>
-          <div>
-            <h3>Drive anything</h3>
-            <p>Bones, modifier inputs, any property. A posing tool for animators, a configurator for designers.</p>
-          </div>
-        </div>
+      </div>
+      <!-- TODO: replace VIDEO_ID with the demo video's YouTube ID -->
+      <iframe class="video" src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Kneady Controls demo" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      <div class="does does-rules">
+        <div><h3>Hover a part</h3><p>Controls appear on the surface right under your mouse. No more digging through an entire UI.</p></div>
+        <div><h3>Click and drag</h3><p>Each drag direction can do something different. Hold Alt mid-drag to fluidly switch, and the whole move undoes in one step. Click to open deeper menus and custom handles.</p></div>
+        <div><h3>Drive anything</h3><p>Bones, modifier inputs, any property. A posing tool for animators, a configurator for designers.</p></div>
       </div>
     </section>
 
-    <section id="tutorials" aria-labelledby="tutorials-title">
-      <h2 id="tutorials-title">It teaches itself.</h2>
-      <p class="lede">Build or use step-by-step tutorials that play right inside Blender, each with short clips and an interactive practice scene.</p>
-      <div class="does">
-        <div>
-          <h3>Learn by doing</h3>
-          <p>Each step points to the control you need, ticks itself off when you've done it, and moves to the next step.</p>
-        </div>
-        <div>
-          <h3>Write your own</h3>
-          <p>Build tutorials for your own rigs, tools and workflows. They travel with the file, so your users learn your controls the moment they open it.</p>
-        </div>
-        <div>
-          <h3>Help that gets out of your way</h3>
-          <p>Choose Learn, Inform or Quiet. Learn when you need it, work in peace when you don't.</p>
-        </div>
+    <section class="sec tut" id="tutorials" aria-labelledby="tutorials-title">
+      <div>
+        <h2 id="tutorials-title">It teaches itself.</h2>
+        <p class="lede">Build or use step-by-step tutorials that play right inside Blender, each with short clips and an interactive practice scene.</p>
+      </div>
+      <div class="does does-rows">
+        <div><h3>Learn by doing</h3><p>Each step points to the control you need, ticks itself off when you’ve done it, and moves to the next step.</p></div>
+        <div><h3>Write your own</h3><p>Build tutorials for your own rigs, tools and workflows. They travel with the file, so your users learn your controls the moment they open it.</p></div>
+        <div><h3>Help that gets out of your way</h3><p>Choose Learn, Inform or Quiet. Learn when you need it, work in peace when you don’t.</p></div>
       </div>
     </section>
 
-    <section id="pricing" aria-labelledby="pricing-title">
+    <section class="sec" id="pricing" aria-labelledby="pricing-title">
       <h2 id="pricing-title">Free does it all. Pro does it faster.</h2>
-      <p class="lede">Kneady Controls is free and complete: build controls on any model, and play everything anyone builds with Kneady, including in Pro. Addon creators can drive their own tools with Kneady, and their users won't need to buy a thing.</p>
-      <p class="lede">Pro is for the people who build controls again and again, like riggers, studios and character sellers. Templates, mirroring and shareable region maps trim hours off setup.</p>
+      <div class="two">
+        <p class="lede">Kneady Controls is free and complete: build controls on any model, and play everything anyone builds with Kneady, including in Pro. Addon creators can drive their own tools with Kneady, and their users won’t need to buy a thing.</p>
+        <p class="lede">Pro is for the people who build controls again and again, like riggers, studios and character sellers. Templates, mirroring and shareable region maps trim hours off setup.</p>
+      </div>
       <div class="tiers">
         <div class="tier">
           <h3>Kneady Controls</h3>
@@ -125,34 +330,33 @@
             <li>Early access to new features, starting with forms</li>
           </ul>
           <!-- TODO: link to the Kneady Pro listing on Superhive -->
-          <a class="btn btn-main" href="#">Get Kneady Controls Pro</a>
+          <a class="btn btn-pro" href="#">Get Kneady Controls Pro</a>
         </div>
       </div>
     </section>
 
-    <section id="about" aria-labelledby="about-title">
-      <div class="band about">
-        <div>
-          <h2 id="about-title">Tools that make you smile.</h2>
-          <p>Tangentsmith makes 3D tools that are quick to pick up, deep when you need them, and a whole lotta fun.</p>
-          <p>It's run by Greg Brown, who in a past life was product manager for Modo at Foundry. He started Tangentsmith to build the tools he always wanted, and share them.</p>
-          <p class="about-links"><a href="https://www.linkedin.com/in/greg-brown-techevangelist">Greg on LinkedIn</a><a href="/made.html">How Kneady was made</a><!-- TODO: LinkedIn company page link --></p>
-        </div>
+    <section class="sec end" id="about" aria-label="About and updates">
+      <div>
+        <h2>Tools that make you smile.</h2>
+        <p>Tangentsmith makes 3D tools that are quick to pick up, deep when you need them, and a whole lotta fun.</p>
+        <p>It’s run by Greg Brown, who in a past life was product manager for Modo at Foundry. He started Tangentsmith to build the tools he always wanted, and share them.</p>
+        <p class="about-links"><a href="https://www.linkedin.com/in/greg-brown-techevangelist">Greg on LinkedIn</a><a href="/made.html">How Kneady was made</a><!-- TODO: LinkedIn company page link --></p>
+      </div>
+      <div>
+        <h2>Hear about new tools first.</h2>
+        <p class="lede">New releases, betas and the occasional work in progress. A few emails a month at most.</p>
+        <!-- TODO: point action at the mailing-list service (e.g. Buttondown's embed-subscribe URL) -->
+        <form class="signup-form" action="#" method="post">
+          <label class="sr" for="email">Email address</label>
+          <input id="email" type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+          <button class="btn btn-main" type="submit">Subscribe</button>
+        </form>
       </div>
     </section>
+</div>
+</main>
 
-    <section class="signup" aria-labelledby="signup-title">
-      <h2 id="signup-title">Hear about new tools first.</h2>
-      <p class="lede">New releases, betas and the occasional work in progress. A few emails a month at most.</p>
-      <!-- TODO: point action at the mailing-list service (e.g. Buttondown's embed-subscribe URL) -->
-      <form action="#" method="post">
-        <label for="email">Email address</label>
-        <input id="email" type="email" name="email" placeholder="you@example.com" required autocomplete="email">
-        <button class="btn btn-main" type="submit">Subscribe</button>
-      </form>
-    </section>
-  </main>
-
+<div class="wrap">
   <footer class="site-foot">
     <span>© 2026 Tangentsmith</span>
     <nav aria-label="Elsewhere">
@@ -161,10 +365,50 @@
       <a href="#">YouTube</a>
       <a href="https://discord.gg/cDD3acK6bM">Discord</a>
       <a href="support.html">Support</a>
-      <a href="/made.html">How it's made</a>
+      <a href="/made.html">How it’s made</a>
     </nav>
   </footer>
 </div>
-<script src="truck.js?v=943615"></script>
+</div>
+
+<script>
+// The stage behind the page and the header over it, one color where they meet: at the top of the
+// page the stage at full strength and the header its backdrop's top color; scrolling down, both fade
+// toward the page's color, to FLOOR of the stage's strength once the truck has gone up under the
+// header, and stay there for the rest of the page.
+(() => {
+  const bench = document.querySelector('.bench'), head = document.querySelector('.site-head');
+  const root = document.documentElement;
+  const TOP = [85, 85, 85], SKY = [29, 29, 29], FLOOR = 0.3;
+  function tint() {
+    let t = Math.min(1, Math.max(0, scrollY / Math.max(1, bench.offsetHeight)));
+    t = t * t * (3 - 2 * t);
+    const strength = 1 - (1 - FLOOR) * t;
+    root.style.setProperty('--stage-strength', strength.toFixed(3));
+    root.style.setProperty('--head-bg', `rgb(${SKY.map((v, i) => Math.round(v + (TOP[i] - v) * strength)).join(',')})`);
+  }
+  // the fade at the first line: on the stage behind (from its top, the bench's top as the page first
+  // lays out), and on the truck's light and shadow, which scroll with the line (from each one's top)
+  const line = document.querySelector('main .sec'), layers = document.querySelectorAll('.truck-stage .shadow, .truck-stage .pools, .truck-stage .beams');
+  function fades() {
+    const top = bench.getBoundingClientRect().top + scrollY;
+    const end = line.getBoundingClientRect().top + scrollY - top;
+    const len = Math.min(220, 0.3 * end);
+    root.style.setProperty('--fade-end', end.toFixed(1) + 'px');
+    root.style.setProperty('--fade-len', len.toFixed(1) + 'px');
+    for (const el of layers) {
+      const t = el.offsetTop + el.offsetParent.offsetTop;      // from the bench's top, untransformed
+      const m = `linear-gradient(#000 ${(end - len - t).toFixed(1)}px,transparent ${(end - t).toFixed(1)}px)`;
+      el.style.webkitMaskImage = m; el.style.maskImage = m;
+    }
+  }
+  function measure() { root.style.setProperty('--head-h', head.offsetHeight + 'px'); fades(); tint(); }
+  new ResizeObserver(measure).observe(bench.parentNode);
+  addEventListener('scroll', tint, { passive: true });   // browsers send scroll at most once a frame
+  addEventListener('resize', measure);
+  measure();
+})();
+</script>
+<script src="truck.js?v=943616"></script>
 </body>
 </html>

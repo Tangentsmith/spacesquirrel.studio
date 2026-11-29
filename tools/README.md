@@ -11,55 +11,68 @@ again. Edit `docs/docs.js` (the clip player) by hand; the build leaves it alone.
 | `build_docs.py` | Makes every docs page from Kneady's `docs/` and `tutorials/` |
 | `docs_config.json` | Which tutorial clips go in which part of the guide, and what is Pro-only |
 | `bump_version.py` | Bumps the `?v=` number on every page after a CSS or JS change |
-| `truck/render_web.py`, `truck/pack_web.py` | Make the home page's truck (`truck/`), from the truck's `.blend` |
+| `truck/render_site.py` | Renders the home page's truck and its stage from the truck's `.blend` |
+| `truck/pack_site.py` | Packs those renders into `truck/`, drawing Blender's floor grid on the stage (`truck/grid.py`) |
+| `truck/update_page.py` | Writes the numbers a render changes into `index.html` |
 
 ## Remaking the truck on the home page
 
-The truck you can hover and drag on the home page (`truck.js`) is a set of
-renders in `truck/`: the truck with white and with black paint (so the page
-can recolor it), the door at 16 more angles, the front wheels at 17 steering
-angles (the page shows the nearest, never a blend of two), the light the
-headlights add, and a dark, feathered disk for the truck to stand on. Remake
-them after changing the truck in Blender. Rendering takes two to three minutes.
-The page reads the frame counts and sizes from `truck/truck.json`, so it needs
-no change.
+The home page's truck stands on its own stage: Greg's truck scene as his
+Blender viewport shows it, from the scene's camera, with the Dark Stage
+backdrop, the floor, Blender's floor grid and the truck's real shadow
+(`truck/stage.webp`). The stage stays put. Over it, `truck.js` puts together
+the truck you can hover and drag from a set of renders in `truck/`:
+- the truck with white and with black paint, so the page can recolor it;
+- the door at 16 more angles;
+- the front wheels at 17 steering angles. The page shows the nearest, never a
+  blend of two;
+- the light the headlights add to the truck, and what they throw on the stage
+  (`beams.webp`, `pools.webp`).
 
-**Changing the disk needs no render.** Its shape is `DISK` in `pack_web.py`:
-its middle on the ground and three radii (toward the truck's rear, its front
-and its sides), in meters, then how dark it is and how far out (`core`, a
-fraction of the radius) it stays that dark before it fades. Run step 3 alone
-on the layers you rendered last, then steps 4 and 5.
+It tones them with Blender's own AgX (`agx_lut.png`). Remake them after
+changing the truck scene in Blender. The page reads the frame counts and
+sizes from `truck/truck.json`. `update_page.py` writes in the few numbers
+`index.html` keeps itself: the header's color, the colors past the stage's
+sides, and where each layer sits.
 
-**Changing how large the truck shows needs neither.** It's `--truck-zoom` at
-the top of the truck's rules in `style.css` (1 is the size it was rendered
-at; 1.15 draws the truck and its disk 15% larger in the same space). Change it,
-then steps 4 and 5. Past about 1.2 the renders start to look soft on a sharp
-screen: render wider in step 2 (`1200` in place of `1000`) to keep them crisp.
+**What the render shows** is the scene as saved, with what its viewport
+shows: an object hidden in the viewport stays out of the render, whatever its
+camera icon says. Two settings at the end of step 2 change that:
+- **`keep=`** names objects to render even though the viewport hides them.
+  `Plane` is the floor, hidden in the viewport.
+- **`show=`** names glowing panels to keep in the camera's sight. EEVEE only
+  takes light from a glowing surface that's inside the render, so the render
+  takes in `Plane.001`, the panel above the truck. `pack_site.py` then paints
+  the panel out of the stage, keeping its light.
+
+The color the truck starts in is the scene's own paint.
 
 In **PowerShell** (Start menu, type `PowerShell`, open it), with the truck's
 `.blend` saved:
 
 1. Go to the site folder: `cd $HOME\Projects\spacesquirrel.studio`
-2. Render the layers into a scratch folder (two to three minutes; Blender opens the
-   file without a window and never saves it):
-   `& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b "<the truck's .blend>" --factory-startup -P tools/truck/render_web.py -- "$env:TEMP\truck_layers" layers 1000`
+2. Render into a scratch folder (about nine minutes; Blender opens the file
+   without a window and never saves it):
+   `& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b "$HOME\Downloads\KneadyAssets\SemitruckCarToon.blend" --factory-startup -P tools/truck/render_site.py -- "$env:TEMP\truck_layers" all keep=Plane show=Plane.001`
 3. Pack them into `truck/`:
-   `& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P tools/truck/pack_web.py -- "$env:TEMP\truck_layers" truck`
-4. Bump the version number, so browsers fetch the new renders instead of ones
+   `& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup -P tools/truck/pack_site.py -- "$env:TEMP\truck_layers" truck`
+4. Write the new numbers into the page:
+   `& "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe" tools/truck/update_page.py`
+5. Bump the version number, so browsers fetch the new renders instead of ones
    they kept (the page asks for the truck's files with it):
-   `& "C:\Program Files\Blender Foundation\Blender 5.2\5.2\python\bin\python.exe" tools/bump_version.py`
-5. Look at it in a browser. The page can't read its files straight from disk,
+   `& "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe" tools/bump_version.py`
+6. Look at it in a browser. The page can't read its files straight from disk,
    so serve the folder with the Python that comes with Blender:
-   `& "C:\Program Files\Blender Foundation\Blender 5.2\5.2\python\bin\python.exe" -m http.server 8000`
+   `& "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe" -m http.server 8000`
    then open http://localhost:8000 and press **Ctrl+C** in PowerShell when
    done. Publish as usual.
 
-`render_web.py` looks from a camera copied from Greg's Blender viewport (`VIEW`
-in the script), zoomed to fit the truck, and renders the scene as saved (its
-environment, squash and rim color), setting the paint, lights, door and
-steering itself. The color the truck starts in on the page is `PAINT` in
-`pack_web.py`. To see the framing first, use `preview` in place of `layers`
-in step 2: one render, as the scene looks.
+`render_site.py`'s other modes, in place of `all` in step 2, are quicker
+checks: `probe` renders the stage and the truck without its layers, and
+`ref` renders the camera's frame as the scene looks.
+
+The home page's styles are its own, inside `index.html`. Every other page
+uses `style.css`.
 
 ## Each release
 

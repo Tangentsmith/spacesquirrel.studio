@@ -109,10 +109,11 @@ p{margin:0 0 1em;max-width:62ch}
    z-index -1 puts it behind everything, in the same stacking context as the truck's layers, which
    blend with it (the shadow multiplies, the light adds): nothing between may start a stacking
    context, so the bench has no z-index and the truck's stage no mask or isolation. */
-/* Its floor runs down to the page's first line, under the copy and buttons, and fades out just above
-   it (Greg: "the grid needs to extend all the way to the bottom of the opening section. Fades off
-   to the first horizontal line"): --fade-end is the line, measured from the stage's top as the page
-   first lays out, --fade-len how far above it the fade starts (the page's script sets both) */
+/* Its floor runs down to the page's first line, under the copy and buttons, fading out from the top
+   of the copy to the line (Greg: "the grid needs to extend all the way to the bottom of the opening
+   section. Fades off to the first horizontal line", then "start at the top of the "Kneady Controls
+   turns any..." copy"): --fade-end is the line, measured from the stage's top as the page first
+   lays out, --fade-len how far above it the fade starts (the page's script sets both) */
 .scene-bg{position:sticky;z-index:-1;top:var(--head-h,58px);height:calc(100vh - var(--head-h,58px));
   margin:0 -16px calc(var(--head-h,58px) - 100vh);overflow:hidden;pointer-events:none;opacity:var(--stage-strength,1);
   -webkit-mask-image:linear-gradient(#000 calc(var(--fade-end,900px) - var(--fade-len,200px)),transparent var(--fade-end,900px));
@@ -125,7 +126,7 @@ p{margin:0 0 1em;max-width:62ch}
 /* past the stage's sides, on a screen wider than it: the backdrop's own colors, top to bottom */
 .scene-sides{position:absolute;left:0;right:0;top:calc(var(--frame-top) - var(--fw) * .3);
   height:calc(var(--fw) * 1.46267);
-  background:linear-gradient(#585858 0%,#575757 3.69%,#565656 7.39%,#545454 11.08%,#505050 14.77%,#4B4B4B 18.51%,#444444 22.21%,#3B3B3B 25.9%,#323232 29.59%,#282828 33.33%,#202020 37.03%,#1B1B1B 40.72%,#1E1D1E 44.41%,#070708 48.11%,#0E0E10 51.85%,#141517 55.54%,#0F1011 59.23%,#0C0C0D 62.93%,#090A0A 66.67%,#08090A 70.36%,#080808 74.05%,#080808 77.75%,#070708 81.44%,#070707 85.18%,#070707 88.87%,#060607 92.57%,#060607 100%);
+  background:linear-gradient(#585858 0%,#575757 3.69%,#565656 7.39%,#545454 11.08%,#505050 14.77%,#4B4B4B 18.51%,#444444 22.21%,#3B3B3B 25.9%,#323232 29.59%,#282828 33.33%,#202020 37.03%,#1B1B1B 40.72%,#1E1D1E 44.41%,#060606 48.11%,#050608 51.85%,#050507 55.54%,#040406 59.23%,#040406 74.05%,#040405 77.75%,#040405 81.44%,#040404 85.18%,#040404 96.26%,#040405 100%);
   -webkit-mask-image:linear-gradient(#000 92%,transparent);mask-image:linear-gradient(#000 92%,transparent)}
 /* the truck's own layers over the stage, scrolling with the page: its shadow (multiplied), the
    light its lights throw (added), the truck. Their fade into the page is in their pictures. */
@@ -238,17 +239,17 @@ p{margin:0 0 1em;max-width:62ch}
 
 <div class="scene-bg" aria-hidden="true">
   <div class="scene-sides"></div>
-  <img class="scene-plate" src="truck/stage.webp?v=943616" alt="" width="3150" height="2194">
+  <img class="scene-plate" src="truck/stage.webp?v=943617" alt="" width="3150" height="2194">
 </div>
 
 <main>
 <section class="hero" aria-labelledby="hero-title">
 <div class="bench">
   <div class="truck-stage" data-src="truck/" tabindex="0" role="application" aria-label="Kneady controls to try, on a truck: the arrow keys squash and lean it, Enter opens its menu, then 1 changes its color, 2 switches its lights, 3 opens its door and 4 turns its wheels">
-    <img class="shadow" src="truck/shadow.webp?v=943616" alt="" style="left:46.19%;top:47.721%;width:42.476%;height:7.7484%">
-    <img class="pools" src="truck/pools.webp?v=943616" alt="" style="left:0.7619%;top:56.335%;width:41.524%;height:40.246%">
-    <img class="beams" src="truck/beams.webp?v=943616" alt="" style="left:12.73%;top:3.7375%;width:47.397%;height:84.002%">
-    <img class="truck-poster" src="truck/poster.webp?v=943616" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:45.841%;top:23.154%;width:28.444%;height:35.506%">
+    <img class="shadow" src="truck/shadow.webp?v=943617" alt="" style="left:43.079%;top:47.767%;width:31.714%;height:7.9307%">
+    <img class="pools" src="truck/pools.webp?v=943617" alt="" style="left:0.66667%;top:56.29%;width:41.556%;height:40.155%">
+    <img class="beams" src="truck/beams.webp?v=943617" alt="" style="left:12.73%;top:3.7375%;width:47.397%;height:83.82%">
+    <img class="truck-poster" src="truck/poster.webp?v=943617" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:45.841%;top:23.154%;width:28.444%;height:35.506%">
     <canvas class="truck-canvas" aria-hidden="true"></canvas>
     <svg aria-hidden="true"></svg>
   </div>
@@ -387,13 +388,18 @@ p{margin:0 0 1em;max-width:62ch}
     root.style.setProperty('--stage-strength', strength.toFixed(3));
     root.style.setProperty('--head-bg', `rgb(${SKY.map((v, i) => Math.round(v + (TOP[i] - v) * strength)).join(',')})`);
   }
-  // the fade at the first line: on the stage behind (from its top, the bench's top as the page first
-  // lays out), and on the truck's light and shadow, which scroll with the line (from each one's top)
-  const line = document.querySelector('main .sec'), layers = document.querySelectorAll('.truck-stage .shadow, .truck-stage .pools, .truck-stage .beams');
+  // the floor's fade, from the top of the copy under the headline down to the page's first line
+  // (Greg, 29 November 2026: "I also want the falloff of the grid to start at the top of the
+  // "Kneady Controls turns any..." copy fading off down to the line at the end of that section"):
+  // on the stage behind (from its top, the bench's top as the page first lays out), and on the
+  // truck's light and shadow, which scroll with the line (from each one's top)
+  const copy = document.querySelector('.hero-more .lede'), line = document.querySelector('main .sec');
+  const layers = document.querySelectorAll('.truck-stage .shadow, .truck-stage .pools, .truck-stage .beams');
   function fades() {
     const top = bench.getBoundingClientRect().top + scrollY;
     const end = line.getBoundingClientRect().top + scrollY - top;
-    const len = Math.min(220, 0.3 * end);
+    const start = copy.getBoundingClientRect().top + scrollY - top;
+    const len = Math.max(1, end - start);
     root.style.setProperty('--fade-end', end.toFixed(1) + 'px');
     root.style.setProperty('--fade-len', len.toFixed(1) + 'px');
     for (const el of layers) {
@@ -409,6 +415,6 @@ p{margin:0 0 1em;max-width:62ch}
   measure();
 })();
 </script>
-<script src="truck.js?v=943616"></script>
+<script src="truck.js?v=943617"></script>
 </body>
 </html>

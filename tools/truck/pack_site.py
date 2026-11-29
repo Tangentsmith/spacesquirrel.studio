@@ -291,8 +291,13 @@ def truck_only(on_ground, shape, ground_only):
     out[..., :3] = encode(np.where(a > 1e-4, p / np.maximum(a, 1e-4), 0.0)); out[..., 3:] = a
     return out
 
-frames_door = len(glob.glob(os.path.join(SRC, 'door_A_*.png'))) - 1
-frames_wheels = len(glob.glob(os.path.join(SRC, 'wheels_*.png')))
+def frames(prefix):
+    """How many renders a sequence has, .exr or .png. Counting .png alone found none in a fresh
+    folder, since the layers became .exr: it only worked where an older render had left .pngs."""
+    return len({os.path.splitext(os.path.basename(p))[0]
+                for ext in ('exr', 'png') for p in glob.glob(os.path.join(SRC, prefix + '*.' + ext))})
+frames_door = frames('door_A_') - 1
+frames_wheels = frames('wheels_')
 GA, GB, T0 = load('door_A_0'), load('door_B_0'), load('door_T_0')
 A, B = truck_only(GA, T0, load('door_GA_0')), truck_only(GB, T0, load('door_GB_0'))
 sizes['base_A'] = save(A, 'base_A'); sizes['base_B'] = save(B, 'base_B')

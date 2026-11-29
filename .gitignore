@@ -1,0 +1,2 @@
+# Python's compiled cache: running tools/truck/pack_site.py (which imports grid.py) makes one
+__pycache__/

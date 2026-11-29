@@ -45,7 +45,11 @@ camera icon says. Two settings at the end of step 2 change that:
   takes in `Plane.001`, the panel above the truck. `pack_site.py` then paints
   the panel out of the stage, keeping its light.
 
-The color the truck starts in is the scene's own paint.
+The color the truck starts in is the scene's own paint. The grid's origin is
+the scene's origin, as in Blender's viewport: under the truck's front tires
+since 29 November 2026. The floor's light is the scene's too: `Stage Rim L`
+lights the truck but not the floor (light linking: the floor is excluded in
+its Light Linking collection), so the ground is evenly lit.
 
 In **PowerShell** (Start menu, type `PowerShell`, open it), with the truck's
 `.blend` saved:

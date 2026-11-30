@@ -37,7 +37,10 @@ It tones them with Blender's own AgX (`agx_lut.png`). Remake them after
 changing the truck scene in Blender. The page reads the frame counts and
 sizes from `truck/truck.json`. `update_page.py` writes in the few numbers
 `index.html` keeps itself: the header's color, the colors past the stage's
-sides, and where each layer sits.
+sides, and where each layer sits. Every other page has the same stage behind
+it, without the truck, drawn by `style.css`; `update_page.py` writes the
+header's color and the side colors there too, and `bump_version.py` the
+stage picture's `?v=` number.
 
 **What the render shows** is the scene as saved, with what its viewport
 shows: an object hidden in the viewport stays out of the render, whatever its

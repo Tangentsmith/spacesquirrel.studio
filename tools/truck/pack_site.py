@@ -221,6 +221,11 @@ del yy_, xx_
 # through at half at least. A render without it (older) falls back to the stage with the truck
 # casting against the stage without it, which since the even floor is next to nothing.
 SHADOW_MAX = 0.5
+# Under the even sky (render_site.py, SHADOW_SKY) the truck takes a little of the sky from the floor
+# a long way off: a faint haze, 5% at the edges of the box rendered, which would end there in a
+# straight line. What it takes below SHADOW_FLOOR is left off, so the shadow fades to nothing well
+# inside the box, compact, a drop shadow
+SHADOW_FLOOR = 0.06
 catch = os.path.join(SRC, 'shadow_catch.png')
 if os.path.exists(catch) and 'shadow_box' in site:
     sx0, sy0, sx1, sy1 = site['shadow_box']
@@ -230,7 +235,7 @@ if os.path.exists(catch) and 'shadow_box' in site:
     peak = float(np.percentile(occ[occ > 0.02], 99.9)) if (occ > 0.02).any() else 1.0
     print('shadow: the truck keeps %.0f%% of the floor\'s light at most (Shadow Catcher); laid on at %.0f%%'
           % (100 * peak, 100 * SHADOW_MAX), flush=True)
-    occ = np.clip(occ / max(peak, 1e-4), 0.0, 1.0) * SHADOW_MAX
+    occ = np.clip((occ - SHADOW_FLOOR) / max(peak - SHADOW_FLOOR, 1e-4), 0.0, 1.0) * SHADOW_MAX
     # the edge of the box rendered: the shadow is gone well before it, but not to the last bit
     edge = np.zeros((H, W), np.float32)
     edge[sy0:sy1, sx0:sx1] = 1.0

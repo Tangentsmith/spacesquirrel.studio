@@ -66,3 +66,17 @@ place('truck-poster', m['area'])
 open(page, 'w', encoding='utf-8', newline='').write(s)
 print('updated: top %s, %d side stops, shadow %s pools %s beams %s area %s' % (
     hexc(top), len(keep), m['shadow']['rect'], m['pools']['rect'], m['beams']['rect'], m['area']))
+
+# The other pages have the same stage behind them (Greg, 29 November 2026: "I'd like this
+# background to be present on all pages on the site"), drawn by style.css: the same top color, side
+# colors and stage shape there. Only when the page is the site's own index.html.
+if len(sys.argv) <= 1:
+    css = os.path.join(SITE, 'style.css')
+    s = open(css, encoding='utf-8', newline='').read()
+    sub(r':root\{--head-top:#[0-9A-Fa-f]{6}\}', ':root{--head-top:%s}' % hexc(top))
+    sub(r'(html::before\{[^}]*?background:)linear-gradient\([^;]*\);',
+        r'\1linear-gradient(' + ','.join(keep) + ');')
+    sub(r'aspect-ratio:\d+/\d+;(\s*)background:url\(truck/stage\.webp',
+        r'aspect-ratio:%d/%d;\1background:url(truck/stage.webp' % (W, H))
+    open(css, 'w', encoding='utf-8', newline='').write(s)
+    print('updated style.css: top %s, %d side stops, stage %d x %d' % (hexc(top), len(keep), W, H))

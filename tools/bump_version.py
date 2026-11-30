@@ -5,13 +5,15 @@ style.css, clay.js or docs/docs.js:
     python tools/bump_version.py
 
 It adds 1 to the number and writes it into every .html file in the site,
-docs pages included, so browsers fetch the new CSS and JS.
+docs pages included, so browsers fetch the new CSS and JS. And into the .css
+files: style.css draws the home page's stage behind every page
+(url(truck/stage.webp?v=...)), so a new stage reaches them too.
 """
 import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-pages = [p for p in SITE.rglob("*.html") if ".git" not in p.parts]
+pages = [p for ext in ("*.html", "*.css") for p in SITE.rglob(ext) if ".git" not in p.parts]
 found = {int(n) for p in pages for n in re.findall(r"\?v=(\d+)", p.read_text(encoding="utf-8"))}
 if not found:
     raise SystemExit("No ?v= numbers found.")

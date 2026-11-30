@@ -24,14 +24,72 @@ a:hover{color:var(--ink)}
    On a phone or tablet the wordmark scrolls away and the row of links stays (top < 0).
    --head-stuck is the height left on screen, which anchors scroll clear of.
    The border-image paints the bar's background out to both edges of the window
-   without widening the page; a line under it fades in once the page scrolls. */
+   without widening the page; a line under it fades in once the page scrolls. Its color is the
+   stage's (below), --head-bg. */
 :root{--head-stuck:calc(var(--mark-h) + 12px)}
 html{scroll-padding-top:calc(var(--head-stuck) + .5rem)}
 @property --head-edge{syntax:"<color>";inherits:false;initial-value:#3D3D3D}
-.site-head{position:sticky;top:0;z-index:20;--head-edge:var(--line);border-image:linear-gradient(to top,var(--head-edge) 1px,var(--sky) 1px) fill 0//0 100vmax;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:calc(6px + var(--mark-h) * .157) 0 calc(6px - var(--mark-h) * .157)}
+.site-head{position:sticky;top:0;z-index:20;--head-edge:var(--head-bg);border-image:linear-gradient(to top,var(--head-edge) 1px,var(--head-bg) 1px) fill 0//0 100vmax;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:calc(6px + var(--mark-h) * .157) 0 calc(6px - var(--mark-h) * .157)}
 @supports (animation-timeline:scroll()){
   .site-head{animation:head-edge linear both;animation-timeline:scroll();animation-range:0 3rem}
-  @keyframes head-edge{from{--head-edge:var(--sky)}}
+  @keyframes head-edge{from{--head-edge:var(--head-bg)}to{--head-edge:var(--line)}}
+}
+
+/* ---- the stage behind every page (Greg, 29 November 2026: "I'd like this background to be present
+   on all pages on the site"): the home page's without its truck - the Dark Stage backdrop, the
+   floor and its grid (truck/stage.webp), the backdrop's own colors past its sides - at the same
+   place on the screen as on the home page (index.html, the bench: its header 58px, the frame 3rem
+   under it), so it holds still from page to page. Three layers behind everything: the colors past
+   the sides (html::before), the stage (body::before), and over them (body::after) the header's color
+   fading off under the header, as on the home page, with the page's color laid over all of it as
+   the page scrolls. The floor fades out toward the first screen's bottom (--stage-fade, of the
+   stage's height).
+   Where the browser has scroll-driven animations the stage holds still behind the page and,
+   scrolling, fades toward the page's color to 30% of its strength, the header with it - one color
+   where they meet - as the home page's script does (--stage-k, 1 to .3). Elsewhere (Firefox, for
+   now) it scrolls away with the page, and the header keeps the backdrop's top color.
+   tools/truck/update_page.py writes --head-top and the side colors here as it does in index.html.
+   The --stage- lengths are percentages of the window's width, used only where a percentage is of
+   the width: left, width, margins and padding. */
+:root{--head-top:#555555}
+@property --stage-k{syntax:"<number>";inherits:true;initial-value:1}
+:root{--head-bg:color-mix(in srgb,var(--head-top) calc(var(--stage-k) * 100%),var(--sky))}
+html::before,body::before,body::after{content:"";position:absolute;z-index:-1;pointer-events:none;
+  --stage-col:min(1120px,100% - 32px);--stage-fw:calc(var(--stage-col) * .95277);
+  --stage-left:calc((100% + var(--stage-col)) / 2 - var(--stage-fw) * 1.528);--stage-top:106px;
+  --stage-fade:linear-gradient(#000 57%,transparent 72%);--stage-topfade:clamp(4rem,8vw,12rem)}
+@media (max-width:700px){                /* the home page's phone layout: the frame wider than the page */
+  html::before,body::before,body::after{--stage-fw:calc((100% - 32px) * 1.519);
+    --stage-left:calc(16px + (100% - 32px) * -.5856 - var(--stage-fw) * .55);--stage-top:calc(99px + 1rem)}
+}
+html::before{left:0;right:0;top:var(--stage-top);margin-top:calc(var(--stage-fw) * -.3);height:0;
+  padding-bottom:calc(var(--stage-fw) * 1.46267);
+  background:linear-gradient(#585858 0%,#575757 3.69%,#565656 7.39%,#545454 11.08%,#505050 14.77%,#4B4B4B 18.51%,#444444 22.21%,#3B3B3B 25.9%,#323232 29.59%,#282828 33.33%,#202020 37.03%,#1B1B1B 40.72%,#1E1D1E 44.41%,#060606 48.11%,#050608 51.85%,#050507 55.54%,#040406 59.23%,#040406 74.05%,#040405 77.75%,#040405 81.44%,#040404 85.18%,#040404 96.26%,#040405 100%);
+  -webkit-mask-image:var(--stage-fade);mask-image:var(--stage-fade)}
+body::before{left:var(--stage-left);top:var(--stage-top);margin-top:calc(var(--stage-fw) * -.3);
+  width:calc(var(--stage-fw) * 2.1);aspect-ratio:3150/2194;
+  background:url(truck/stage.webp?v=943622) 0 0/100% 100% no-repeat;
+  -webkit-mask-image:var(--stage-fade),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+  mask-image:var(--stage-fade),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect}
+/* the header's color fading off under it, a smoothstep (no line at either end), as on the home page;
+   and over everything the page's color, as much as the stage has faded */
+body::after{left:0;right:0;top:0;height:100vh;
+  background:linear-gradient(color-mix(in srgb,var(--sky) calc((1 - var(--stage-k)) * 100%),transparent),
+      color-mix(in srgb,var(--sky) calc((1 - var(--stage-k)) * 100%),transparent)),
+    linear-gradient(var(--head-top) var(--head-stuck),
+      color-mix(in srgb,var(--head-top) 95.7%,transparent) calc(var(--head-stuck) + var(--stage-topfade) * .125),
+      color-mix(in srgb,var(--head-top) 84.4%,transparent) calc(var(--head-stuck) + var(--stage-topfade) * .25),
+      color-mix(in srgb,var(--head-top) 68.4%,transparent) calc(var(--head-stuck) + var(--stage-topfade) * .375),
+      color-mix(in srgb,var(--head-top) 50%,transparent) calc(var(--head-stuck) + var(--stage-topfade) * .5),
+      color-mix(in srgb,var(--head-top) 31.6%,transparent) calc(var(--head-stuck) + var(--stage-topfade) * .625),
+      color-mix(in srgb,var(--head-top) 15.6%,transparent) calc(var(--head-stuck) + var(--stage-topfade) * .75),
+      color-mix(in srgb,var(--head-top) 4.3%,transparent) calc(var(--head-stuck) + var(--stage-topfade) * .875),
+      transparent calc(var(--head-stuck) + var(--stage-topfade)))}
+@supports (animation-timeline:scroll()){
+  html::before,body::before,body::after{position:fixed}
+  html{animation:stage-k ease-in-out both;animation-timeline:scroll(root);animation-range:0 600px}
+  @keyframes stage-k{to{--stage-k:.3}}
 }
 .wordmark{font:800 1.5rem/1 var(--display);letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:calc(var(--mark-h) * .3)}
 .wordmark img{height:var(--mark-h);width:auto;display:block}

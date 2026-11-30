@@ -283,7 +283,15 @@ PAINT = (body['Paint Hue'], body['Paint Saturation'], body['Paint Brightness'])
 # still blocks light; the panels shown leave the camera's sight (Cycles takes their light either
 # way) and the beams' haze is off. With a transparent film the shadow is the picture's alpha:
 # shadow_catch.png, over the floor around the truck (SHADOW_BOX). pack_site.py lays it on.
+# Then (the same day): "That shadow should be denser and more consistent. It's very splotchy." Under
+# the scene's own lights it was: they come from every side - the HDRI world, the panel above, the
+# three blue rims - and each laid its own partial shadow, so it was dark at the tires, light between
+# them, banded under the body. So the catcher is lit by an even sky alone (SHADOW_SKY): a uniform
+# dome, every lamp and panel off. What the truck takes of it is how much sky each point of the floor
+# loses to it - its real shape, dense right under it and fading out evenly - the studio's ambient
+# shadow rather than the stage's lamps'.
 SHADOW_SAMPLES = 512
+SHADOW_SKY = True
 def shadow_box():
     """The floor around the truck: past its area to each side, from its middle down below it."""
     ax0, ay0, ax1, ay1 = AREA
@@ -332,6 +340,18 @@ def shadow_catch():
     haze = [o for o in beams if not o.hide_render]
     for o in haze:
         o.hide_render = True
+    world = scene.world
+    dark = []
+    if SHADOW_SKY:                                   # an even dome, nothing else
+        sky = bpy.data.worlds.new('shadow sky')
+        sky.use_nodes = True
+        bg = next(n for n in sky.node_tree.nodes if n.type == 'BACKGROUND')
+        bg.inputs[0].default_value = (1.0, 1.0, 1.0, 1.0)
+        bg.inputs[1].default_value = 1.0
+        scene.world = sky
+        dark = [o for o in scene.objects if (o.type == 'LIGHT' or o in panels) and not o.hide_render]
+        for o in dark:
+            o.hide_render = True
     lights(False)
     bx0, by0, bx1, by1 = SB = shadow_box()
     r.use_border = r.use_crop_to_border = True
@@ -346,6 +366,12 @@ def shadow_catch():
         o.visible_camera = True
     for o in haze:
         o.hide_render = False
+    for o in dark:
+        o.hide_render = False
+    if scene.world is not world:
+        sky = scene.world
+        scene.world = world
+        bpy.data.worlds.remove(sky)
     ground.is_shadow_catcher = False
     r.use_border = r.use_crop_to_border = False
     scene.render.engine = engine

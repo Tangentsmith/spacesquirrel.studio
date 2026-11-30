@@ -164,24 +164,29 @@ p{margin:0 0 1em;max-width:62ch}
 .truck-stage.is-active{cursor:grab}.truck-stage.on-button{cursor:pointer}.truck-stage.is-dragging{cursor:grabbing}
 .truck-stage[data-axis="x"]{cursor:ew-resize}.truck-stage[data-axis="y"]{cursor:ns-resize}
 /* lights on: near white by the headlight, barely warmer, and white all across (Greg: "make the copy
-   there a brighter white when the lights are on"; it went from #FFF3DE to a gray #BDBDBD before) */
-@property --lit-near{syntax:"<color>";inherits:true;initial-value:#FFFDF8}
-@property --lit-far{syntax:"<color>";inherits:true;initial-value:#F0F0F0}
+   there a brighter white when the lights are on"; it went from #FFF3DE to a gray #BDBDBD before).
+   Then pure white all across, with a faint glow round the letters, as the lights bloom (Greg, 29
+   November 2026: "make the "Build Controls" copy a brighter white when the headlights are on"; it
+   ran from #FFFDF8 by the headlight to #F0F0F0 away from it) */
+@property --lit-near{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
+@property --lit-far{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
+@property --lit-glow{syntax:"<color>";inherits:true;initial-value:rgb(255 248 235 / .32)}
 .hero-title{position:absolute;z-index:1;margin:0;left:var(--col-left);top:calc(var(--frame-top) + var(--fw) * .27867 - var(--hl) * 2.095);
   font-size:var(--hl);width:6.6em;
   /* lit from the nearer headlight, 0.53 past the box's right edge and 2.5 down: warm white there,
      cooler and dimmer away */
   color:var(--ink);background:radial-gradient(farthest-corner at calc(100% + .53em) 2.5em,var(--lit-near),var(--lit-far));
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  transition:--lit-near .35s ease,--lit-far .35s ease}
-.bench:has(.lights-off) .hero-title{--lit-near:#A3A3A3;--lit-far:#8C8C8C}
+  filter:drop-shadow(0 0 .14em var(--lit-glow));
+  transition:--lit-near .35s ease,--lit-far .35s ease,--lit-glow .35s ease}
+.bench:has(.lights-off) .hero-title{--lit-near:#A3A3A3;--lit-far:#8C8C8C;--lit-glow:rgb(255 248 235 / 0)}
 @media (prefers-reduced-motion:reduce){.hero-title{transition:none}}
 .stage-hint{position:absolute;z-index:1;left:50%;top:calc(var(--frame-top) + var(--fw) * .47733 + 1.2rem);transform:translateX(-50%);font:600 .95rem/1.3 var(--body);color:var(--ink-soft);background:var(--raised);padding:.5rem .9rem;border-radius:999px;pointer-events:none;text-align:center;width:max-content;max-width:92%}
 @container page (max-width:668px){
   .scene-bg,.bench{--frame-top:1rem;--fw:calc(100cqw * 1.519);--frame-left:calc(100cqw * -.5856)}
   .bench{height:auto;padding-top:calc(var(--frame-top) + var(--fw) * .47733 + 3.25rem)}
   .hero-title{position:relative;left:auto;top:auto;width:auto;font-size:clamp(2.4rem,11cqw,3.4rem);
-    background:none;-webkit-text-fill-color:currentColor}
+    background:none;-webkit-text-fill-color:currentColor;filter:none}
 }
 
 /* everything after the truck draws over its light, so the beams glow behind the words */
@@ -259,17 +264,17 @@ p{margin:0 0 1em;max-width:62ch}
 
 <div class="scene-bg" aria-hidden="true">
   <div class="scene-sides"></div>
-  <img class="scene-plate" src="truck/stage.webp?v=943620" alt="" width="3150" height="2194">
+  <img class="scene-plate" src="truck/stage.webp?v=943622" alt="" width="3150" height="2194">
 </div>
 
 <main>
 <section class="hero" aria-labelledby="hero-title">
 <div class="bench">
   <div class="truck-stage" data-src="truck/" tabindex="0" role="application" aria-label="Kneady controls to try, on a truck: the arrow keys squash and lean it, Enter opens its menu, then 1 changes its color, 2 switches its lights, 3 opens its door and 4 turns its wheels">
-    <img class="shadow" src="truck/shadow.webp?v=943620" alt="" style="left:48.762%;top:48.45%;width:24.413%;height:7.1559%">
-    <img class="pools" src="truck/pools.webp?v=943620" alt="" style="left:0.66667%;top:56.29%;width:41.556%;height:40.155%">
-    <img class="beams" src="truck/beams.webp?v=943620" alt="" style="left:12.73%;top:3.7375%;width:47.397%;height:83.82%">
-    <img class="truck-poster" src="truck/poster.webp?v=943620" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:45.841%;top:23.154%;width:28.444%;height:35.506%">
+    <img class="shadow" src="truck/shadow.webp?v=943622" alt="" style="left:39.683%;top:47.63%;width:44.508%;height:10.438%">
+    <img class="pools" src="truck/pools.webp?v=943622" alt="" style="left:0.66667%;top:56.29%;width:41.556%;height:40.155%">
+    <img class="beams" src="truck/beams.webp?v=943622" alt="" style="left:12.73%;top:3.7375%;width:47.397%;height:83.82%">
+    <img class="truck-poster" src="truck/poster.webp?v=943622" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:45.841%;top:23.154%;width:28.444%;height:35.506%">
     <canvas class="truck-canvas" aria-hidden="true"></canvas>
     <svg aria-hidden="true"></svg>
   </div>
@@ -435,6 +440,6 @@ p{margin:0 0 1em;max-width:62ch}
   measure();
 })();
 </script>
-<script src="truck.js?v=943620"></script>
+<script src="truck.js?v=943622"></script>
 </body>
 </html>

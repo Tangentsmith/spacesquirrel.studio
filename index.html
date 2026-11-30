@@ -134,6 +134,20 @@ p{margin:0 0 1em;max-width:62ch}
   height:calc(var(--fw) * 1.46267);
   background:linear-gradient(#585858 0%,#575757 3.69%,#565656 7.39%,#545454 11.08%,#505050 14.77%,#4B4B4B 18.51%,#444444 22.21%,#3B3B3B 25.9%,#323232 29.59%,#282828 33.33%,#202020 37.03%,#1B1B1B 40.72%,#1E1D1E 44.41%,#060606 48.11%,#050608 51.85%,#050507 55.54%,#040406 59.23%,#040406 74.05%,#040405 77.75%,#040405 81.44%,#040404 85.18%,#040404 96.26%,#040405 100%);
   -webkit-mask-image:linear-gradient(#000 92%,transparent);mask-image:linear-gradient(#000 92%,transparent)}
+/* the backdrop's top fades into the header (Greg, 29 November 2026: "make the top of the truck
+   backdrop fade off smoothly into the top bar"). The header is one gray, the backdrop's top color;
+   but where the header cuts the backdrop it is lighter in the middle, where its panel lights it,
+   and darker toward the sides (85 against 76 out at the sides of a 2560-wide window), so on a wide
+   screen the header showed as a band. This lays the header's color over the backdrop's top, fading
+   out as a smoothstep (no line at either end), over more of it the wider the window, as the sides
+   get darker. It is inside the stage, so the stage's fade as the page scrolls fades it too, and it
+   stays the color the header is tinted to then. */
+.scene-bg::after{content:"";position:absolute;left:0;right:0;top:0;height:clamp(4rem,8cqw,12rem);
+  background:linear-gradient(var(--head-top),
+    color-mix(in srgb,var(--head-top) 95.7%,transparent) 12.5%,color-mix(in srgb,var(--head-top) 84.4%,transparent) 25%,
+    color-mix(in srgb,var(--head-top) 68.4%,transparent) 37.5%,color-mix(in srgb,var(--head-top) 50%,transparent) 50%,
+    color-mix(in srgb,var(--head-top) 31.6%,transparent) 62.5%,color-mix(in srgb,var(--head-top) 15.6%,transparent) 75%,
+    color-mix(in srgb,var(--head-top) 4.3%,transparent) 87.5%,transparent)}
 /* the truck's own layers over the stage, scrolling with the page: its shadow (multiplied), the
    light its lights throw (added), the truck. Their fade into the page is in their pictures. */
 .truck-stage{position:absolute;left:calc(var(--frame-left) - var(--fw) * .55);top:calc(var(--frame-top) - var(--fw) * .3);

@@ -22,25 +22,29 @@ a:hover{color:var(--ink)}
 
 /* header: it stays at the top as the page scrolls, so Support is always there.
    On a phone or tablet the wordmark scrolls away and the row of links stays (top < 0).
-   --head-stuck is the height left on screen, which anchors scroll clear of.
+   --head-stuck is the height left on screen, which anchors scroll clear of: the wordmark, the logo
+   standing above it (.229 of its height, below) and the 6px above and below them.
    The border-image paints the bar's background out to both edges of the window
    without widening the page; a line under it fades in once the page scrolls. */
-:root{--head-stuck:calc(var(--mark-h) + 12px)}
+:root{--head-stuck:calc(var(--mark-h) * 1.229 + 12px)}
 html{scroll-padding-top:calc(var(--head-stuck) + .5rem)}
 @property --head-edge{syntax:"<color>";inherits:false;initial-value:#3D3D3D}
-.site-head{position:sticky;top:0;z-index:20;--head-edge:var(--line);border-image:linear-gradient(to top,var(--head-edge) 1px,var(--sky) 1px) fill 0//0 100vmax;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:6px 0}
+.site-head{position:sticky;top:0;z-index:20;--head-edge:var(--line);border-image:linear-gradient(to top,var(--head-edge) 1px,var(--sky) 1px) fill 0//0 100vmax;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:calc(6px + var(--mark-h) * .229) 0 6px}
 @supports (animation-timeline:scroll()){
   .site-head{animation:head-edge linear both;animation-timeline:scroll();animation-range:0 3rem}
   @keyframes head-edge{from{--head-edge:var(--sky)}}
 }
 .wordmark{font:800 1.5rem/1 var(--display);letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:calc(var(--mark-h) * .3)}
 .wordmark img{height:var(--mark-h);width:auto;display:block}
-.wordmark img.logo{height:calc(var(--mark-h) * .915);align-self:flex-start}
+.wordmark img.logo{height:calc(var(--mark-h) * 1.144);margin-top:calc(var(--mark-h) * -.229);align-self:flex-start}
 /* The Tangentsmith wordmark (brand/tangentsmith_wordmark_white.svg), outlined from Space Grotesk Bold
-   (26 November 2026), and to its right the logo, an anvil with a ring and a ball
-   (brand/tangentsmith_logo_white.svg; Greg, 29 November 2026: "Let's get that up on the site to the
-   right of the wordmark"). The logo runs from the top of the wordmark's box to the bottom of its g
-   (.915 of its height: 1204 of 1316 units), the size at which the ring and ball still read.
+   (26 November 2026), and to its left the logo, an anvil with a ring and a ball
+   (brand/tangentsmith_logo_white.svg; Greg, 29 November 2026: "Let's get that up on the site", then
+   "Put it on the left side of the wordmark and make it 25% larger"). The logo's base is level with
+   the bottom of the wordmark's g (.915 of the wordmark's height: 1204 of 1316 units) and it is 1.144
+   wordmark heights tall (.915 x 1.25), so it stands .229 above the wordmark. The negative margin
+   lets it stand there without making the link taller, so the links on the right still line up with
+   the wordmark's letters; the header's top padding grows by as much to make room.
    Sized in wordmark heights (--mark-h) so a phone's smaller wordmark scales both. */
 :root{--mark-h:30px}
 .site-nav{display:flex;gap:1.4rem;flex-wrap:wrap}

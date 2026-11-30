@@ -53,14 +53,18 @@ p{margin:0 0 1em;max-width:62ch}
 .site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--head-bg,var(--head-top));
   box-shadow:0 0 0 100vmax var(--head-bg,var(--head-top));clip-path:inset(0 -100vmax);
   display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;padding:14px 0;flex-wrap:wrap}
-.wordmark img{height:30px;width:auto}
+/* the wordmark and, to its right, the logo (Greg, 29 November 2026), from the top of the wordmark's
+   box to the bottom of its g, as style.css explains */
+.wordmark{--mark-h:30px;display:flex;align-items:flex-start;gap:calc(var(--mark-h) * .3)}
+.wordmark img{height:var(--mark-h);width:auto}
+.wordmark img.logo{height:calc(var(--mark-h) * .915)}
 .site-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.4rem}
 .site-nav a{color:var(--ink);font-weight:700;text-decoration:none}
 .site-nav a:hover{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--acorn)}
 .site-nav .product-link img{height:30px;width:auto}
 @container page (max-width:828px){
   .site-head{flex-direction:column;align-items:flex-start;padding:1.1rem 0 .75rem}
-  .wordmark img{height:min(9cqi,34px)}
+  .wordmark{--mark-h:min(9cqi,34px)}
   .site-nav{gap:.35rem 1rem;font-size:1rem}.site-nav .product-link img{height:26px}
 }
 
@@ -228,7 +232,7 @@ p{margin:0 0 1em;max-width:62ch}
 <!-- the header is its own wrap, so it sticks for the whole page (inside a wrap its own height, it
      scrolled away) -->
 <header class="site-head wrap">
-  <a class="wordmark" href="/"><img src="brand/tangentsmith_wordmark_white.svg" alt="Tangentsmith" width="6825" height="1316"></a>
+  <a class="wordmark" href="/"><img src="brand/tangentsmith_wordmark_white.svg" alt="Tangentsmith" width="6825" height="1316"><img class="logo" src="brand/tangentsmith_logo_white.svg" alt="" width="509" height="377"></a>
   <nav class="site-nav" aria-label="Main">
     <a class="product-link" href="#kneady"><img src="brand/kneady_wordmark.svg" alt="Kneady Controls"></a>
     <a href="#pricing">Free &amp; Pro</a>
@@ -239,17 +243,17 @@ p{margin:0 0 1em;max-width:62ch}
 
 <div class="scene-bg" aria-hidden="true">
   <div class="scene-sides"></div>
-  <img class="scene-plate" src="truck/stage.webp?v=943617" alt="" width="3150" height="2194">
+  <img class="scene-plate" src="truck/stage.webp?v=943618" alt="" width="3150" height="2194">
 </div>
 
 <main>
 <section class="hero" aria-labelledby="hero-title">
 <div class="bench">
   <div class="truck-stage" data-src="truck/" tabindex="0" role="application" aria-label="Kneady controls to try, on a truck: the arrow keys squash and lean it, Enter opens its menu, then 1 changes its color, 2 switches its lights, 3 opens its door and 4 turns its wheels">
-    <img class="shadow" src="truck/shadow.webp?v=943617" alt="" style="left:43.079%;top:47.767%;width:31.714%;height:7.9307%">
-    <img class="pools" src="truck/pools.webp?v=943617" alt="" style="left:0.66667%;top:56.29%;width:41.556%;height:40.155%">
-    <img class="beams" src="truck/beams.webp?v=943617" alt="" style="left:12.73%;top:3.7375%;width:47.397%;height:83.82%">
-    <img class="truck-poster" src="truck/poster.webp?v=943617" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:45.841%;top:23.154%;width:28.444%;height:35.506%">
+    <img class="shadow" src="truck/shadow.webp?v=943618" alt="" style="left:43.079%;top:47.767%;width:31.714%;height:7.9307%">
+    <img class="pools" src="truck/pools.webp?v=943618" alt="" style="left:0.66667%;top:56.29%;width:41.556%;height:40.155%">
+    <img class="beams" src="truck/beams.webp?v=943618" alt="" style="left:12.73%;top:3.7375%;width:47.397%;height:83.82%">
+    <img class="truck-poster" src="truck/poster.webp?v=943618" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:45.841%;top:23.154%;width:28.444%;height:35.506%">
     <canvas class="truck-canvas" aria-hidden="true"></canvas>
     <svg aria-hidden="true"></svg>
   </div>
@@ -415,6 +419,6 @@ p{margin:0 0 1em;max-width:62ch}
   measure();
 })();
 </script>
-<script src="truck.js?v=943617"></script>
+<script src="truck.js?v=943618"></script>
 </body>
 </html>

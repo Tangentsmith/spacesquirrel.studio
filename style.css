@@ -33,11 +33,15 @@ html{scroll-padding-top:calc(var(--head-stuck) + .5rem)}
   .site-head{animation:head-edge linear both;animation-timeline:scroll();animation-range:0 3rem}
   @keyframes head-edge{from{--head-edge:var(--sky)}}
 }
-.wordmark{font:800 1.5rem/1 var(--display);letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;align-items:center}
+.wordmark{font:800 1.5rem/1 var(--display);letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:calc(var(--mark-h) * .3)}
 .wordmark img{height:var(--mark-h);width:auto;display:block}
-/* The Tangentsmith wordmark (brand/tangentsmith_wordmark_white.svg), outlined from Space Grotesk Bold -
-   a plain mark to start with, no icon yet (26 November 2026). Sized in wordmark heights (--mark-h) so a
-   phone's smaller wordmark scales with it. */
+.wordmark img.logo{height:calc(var(--mark-h) * .915);align-self:flex-start}
+/* The Tangentsmith wordmark (brand/tangentsmith_wordmark_white.svg), outlined from Space Grotesk Bold
+   (26 November 2026), and to its right the logo, an anvil with a ring and a ball
+   (brand/tangentsmith_logo_white.svg; Greg, 29 November 2026: "Let's get that up on the site to the
+   right of the wordmark"). The logo runs from the top of the wordmark's box to the bottom of its g
+   (.915 of its height: 1204 of 1316 units), the size at which the ring and ball still read.
+   Sized in wordmark heights (--mark-h) so a phone's smaller wordmark scales both. */
 :root{--mark-h:30px}
 .site-nav{display:flex;gap:1.4rem;flex-wrap:wrap}
 @media (max-width:860px){

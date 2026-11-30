@@ -23,6 +23,9 @@ anymore." So the page is now a picture of the scene's own stage with the truck d
                         (Standard view), transparent, over the truck's area only (a render border, so
                         the projection is the plate's): truck.js composes them in linear light and
                         puts them through AgX itself (agx_lut)
+  shadow_catch          the truck's drop shadow, in Cycles: the floor a Shadow Catcher, the truck
+                        unseen but blocking the scene's light, the film transparent, so the alpha is
+                        how much of the floor's light the truck takes (shadow_catch, below)
   agx_lut               Blender's AgX as a table: a cube of linear colors, log-spaced, through the
                         scene's view transform. truck.js reads it to tone the truck as Blender would
   site.json             where the frame and the truck's area sit in the plate, and the camera, for
@@ -269,6 +272,94 @@ def seen(on):
 
 PAINT = (body['Paint Hue'], body['Paint Saturation'], body['Paint Brightness'])
 
+# --- the truck's drop shadow, from the scene's own light, in Cycles ---------------------------
+# Greg, 29 November 2026: "I want to have a drop shadow under the truck, on top of the grid
+# background ... try and get the drop shadow from scene lighting if possible". The floor is lit
+# evenly now (Stage Rim L kept off it), by many broad sources - the HDRI world, the panel above, the
+# blue rims - so in EEVEE the truck took 9% of its light at most: plate_off against plate_bare
+# showed no shadow to speak of. Cycles' Shadow Catcher measures what of all that light the truck
+# keeps from each point of the floor, the world's included, which is what gives a real contact
+# shadow under it. The floor catches; the truck is unseen by the camera and in reflections but
+# still blocks light; the panels shown leave the camera's sight (Cycles takes their light either
+# way) and the beams' haze is off. With a transparent film the shadow is the picture's alpha:
+# shadow_catch.png, over the floor around the truck (SHADOW_BOX). pack_site.py lays it on.
+SHADOW_SAMPLES = 512
+def shadow_box():
+    """The floor around the truck: past its area to each side, from its middle down below it."""
+    ax0, ay0, ax1, ay1 = AREA
+    w, h = ax1 - ax0, ay1 - ay0
+    return [max(0, int(ax0 - 0.5 * w)), max(0, int(ay0 + 0.25 * h)), min(W1, int(ax1 + 0.5 * w)),
+            min(H1, int(ay1 + 0.35 * h))]
+
+def shadow_catch():
+    engine = scene.render.engine
+    scene.render.engine = 'CYCLES'
+    cy = scene.cycles
+    try:                                             # a GPU if there is one; the CPU otherwise
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        for kind in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
+            try:
+                prefs.compute_device_type = kind
+            except TypeError:
+                continue
+            prefs.get_devices()
+            gpus = [d for d in prefs.devices if d.type == kind]
+            if gpus:
+                for d in prefs.devices:
+                    d.use = d.type == kind
+                cy.device = 'GPU'
+                print('shadow: Cycles on', kind, [d.name for d in gpus], flush=True)
+                break
+        else:
+            cy.device = 'CPU'
+            print('shadow: Cycles on the CPU', flush=True)
+    except Exception as e:                           # no Cycles preferences: the CPU
+        cy.device = 'CPU'
+        print('shadow: Cycles on the CPU (%s)' % e, flush=True)
+    cy.samples = SHADOW_SAMPLES
+    cy.use_adaptive_sampling = True
+    cy.use_denoising = True
+    look_as_saved()
+    r.film_transparent = True
+    r.image_settings.color_mode = 'RGBA'
+    ground.is_shadow_catcher = True
+    keep = [(o, o.visible_camera, o.visible_glossy, o.visible_transmission) for o in truck]
+    for o in truck:                                  # it blocks light, and is seen nowhere else
+        o.visible_camera = o.visible_glossy = o.visible_transmission = False
+    shown = [O[n] for n in QUADS]
+    for o in shown:
+        o.visible_camera = False
+    haze = [o for o in beams if not o.hide_render]
+    for o in haze:
+        o.hide_render = True
+    lights(False)
+    bx0, by0, bx1, by1 = SB = shadow_box()
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x = bx0 / W1, bx1 / W1
+    r.border_min_y, r.border_max_y = 1.0 - by1 / H1, 1.0 - by0 / H1
+    render('shadow_catch')
+    print('shadow box', SB, flush=True)
+    # put everything back
+    for o, c, g, t in keep:
+        o.visible_camera, o.visible_glossy, o.visible_transmission = c, g, t
+    for o in shown:
+        o.visible_camera = True
+    for o in haze:
+        o.hide_render = False
+    ground.is_shadow_catcher = False
+    r.use_border = r.use_crop_to_border = False
+    scene.render.engine = engine
+    look_as_saved()
+    with open(os.path.join(OUT, 'site.json')) as f:
+        s = json.load(f)
+    s['shadow_box'] = SB
+    with open(os.path.join(OUT, 'site.json'), 'w') as f:
+        json.dump(s, f, indent=1)
+
+if MODE == 'shadow':                     # the drop shadow alone
+    shadow_catch()
+    sys.exit(0)
+
 # --- Blender's AgX as a table -----------------------------------------------------------------
 LUT_N, LUT_LO, LUT_HI = 48, -12.0, 8.0
 def agx_lut():
@@ -333,6 +424,7 @@ render('plate_on_nohaze')
 for o in beams:
     o.hide_render = False
 lights(False)
+shadow_catch()                           # the truck's drop shadow, in Cycles (above)
 if MODE == 'plates':                     # the stage alone: the truck's layers sit where they did
     sys.exit(0)
 

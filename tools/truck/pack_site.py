@@ -213,13 +213,42 @@ yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32)
 FADE = (np.clip((1.0 - yy_ / H) / 0.08, 0, 1) * np.clip(xx_ / (0.05 * W), 0, 1)
         * np.clip((W - 1 - xx_) / (0.05 * W), 0, 1))[..., None]
 del yy_, xx_
-# the truck's shadow: what of the empty stage's light the truck takes, laid on with multiply
-ratio = off / np.maximum(empty, 1e-4)
-print('shadow: brighter than the empty stage at most %.1f%% (kept at none)' % (100 * (ratio.max() - 1)), flush=True)
-shade = 1.0 - (1.0 - np.clip(ratio, 0.0, 1.0)) * FADE
-# only where the truck really darkens the floor; elsewhere the two plates differ by noise alone
-cast = real_change(empty - off, 0.75 / 255.0, r=8) & (shade.min(-1) < 1.0 - 0.25 / 255.0)
-shade = np.where(cast[..., None], shade, 1.0)
+# the truck's shadow, laid on with multiply. Greg, 29 November 2026: "I want to have a drop shadow
+# under the truck, on top of the grid background ... It shouldn't completely occlude the grid, max
+# 50% but try and get the drop shadow from scene lighting if possible". Cycles' Shadow Catcher
+# (render_site.py, shadow_catch) gives what of the scene's light the truck keeps from the floor, as
+# its alpha: its shape is kept, its darkest point made SHADOW_MAX, so the stage and its grid show
+# through at half at least. A render without it (older) falls back to the stage with the truck
+# casting against the stage without it, which since the even floor is next to nothing.
+SHADOW_MAX = 0.5
+catch = os.path.join(SRC, 'shadow_catch.png')
+if os.path.exists(catch) and 'shadow_box' in site:
+    sx0, sy0, sx1, sy1 = site['shadow_box']
+    occ = np.zeros((H, W), np.float32)
+    occ[sy0:sy1, sx0:sx1] = load('shadow_catch')[..., 3]
+    occ = box_blur(occ, 2)                                   # what the denoiser leaves of the noise
+    peak = float(np.percentile(occ[occ > 0.02], 99.9)) if (occ > 0.02).any() else 1.0
+    print('shadow: the truck keeps %.0f%% of the floor\'s light at most (Shadow Catcher); laid on at %.0f%%'
+          % (100 * peak, 100 * SHADOW_MAX), flush=True)
+    occ = np.clip(occ / max(peak, 1e-4), 0.0, 1.0) * SHADOW_MAX
+    # the edge of the box rendered: the shadow is gone well before it, but not to the last bit
+    edge = np.zeros((H, W), np.float32)
+    edge[sy0:sy1, sx0:sx1] = 1.0
+    edge = box_blur(np.pad(edge[8:-8, 8:-8], 8), 8)
+    shade = 1.0 - (occ * edge)[..., None] * FADE
+    shade = np.repeat(shade, 3, axis=-1) if shade.shape[-1] == 1 else shade
+    # kept where it darkens by more than a level and a half: far back, where the floor fades out,
+    # the catcher leaves a faint line (1-2% before the scaling, nothing to see), which would
+    # otherwise stretch the shadow's picture across the whole box
+    cast = shade.min(-1) < 1.0 - 1.5 / 255.0
+    shade = np.where(cast[..., None], shade, 1.0)
+else:
+    ratio = off / np.maximum(empty, 1e-4)
+    print('shadow: brighter than the empty stage at most %.1f%% (kept at none)' % (100 * (ratio.max() - 1)), flush=True)
+    shade = 1.0 - (1.0 - np.clip(ratio, 0.0, 1.0)) * FADE
+    # only where the truck really darkens the floor; elsewhere the two plates differ by noise alone
+    cast = real_change(empty - off, 0.75 / 255.0, r=8) & (shade.min(-1) < 1.0 - 0.25 / 255.0)
+    shade = np.where(cast[..., None], shade, 1.0)
 shadow_rect = bbox(cast, pad=4)
 sizes['shadow'] = save(crop(shade, shadow_rect), 'shadow')
 print('shadow rect', shadow_rect, flush=True)

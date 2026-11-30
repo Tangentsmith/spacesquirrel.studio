@@ -19,9 +19,13 @@ again. Edit `docs/docs.js` (the clip player) by hand; the build leaves it alone.
 
 The home page's truck stands on its own stage: Greg's truck scene as his
 Blender viewport shows it, from the scene's camera, with the Dark Stage
-backdrop, the floor, Blender's floor grid and the truck's real shadow
-(`truck/stage.webp`). The stage stays put. Over it, `truck.js` puts together
-the truck you can hover and drag from a set of renders in `truck/`:
+backdrop, the floor and Blender's floor grid (`truck/stage.webp`). The stage
+stays put. Over it, `truck.js` puts together the truck you can hover and drag
+from a set of renders in `truck/`:
+- the truck's drop shadow (`shadow.webp`), from the scene's own light: a
+  Cycles render with the floor as a Shadow Catcher, the truck unseen but still
+  blocking light. It is laid on at 50% at its darkest, so the grid shows
+  through (`SHADOW_MAX` in `pack_site.py`);
 - the truck with white and with black paint, so the page can recolor it;
 - the door at 16 more angles;
 - the front wheels at 17 steering angles. The page shows the nearest, never a

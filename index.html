@@ -52,10 +52,11 @@ p{margin:0 0 1em;max-width:62ch}
    down"); its color runs the page's full width (the shadow and clip) */
 .site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--head-bg,var(--head-top));
   box-shadow:0 0 0 100vmax var(--head-bg,var(--head-top));clip-path:inset(0 -100vmax);--mark-h:30px;
-  display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;padding:calc(14px + var(--mark-h) * .229) 0 14px;flex-wrap:wrap}
+  display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;padding:calc(14px + var(--mark-h) * .157) 0 calc(14px - var(--mark-h) * .157);flex-wrap:wrap}
 /* the logo and, to its right, the wordmark (Greg, 29 November 2026: "Put it on the left side of the
    wordmark and make it 25% larger"): the logo's base level with the bottom of the wordmark's g, and
-   standing .229 of the wordmark's height above it, into the header's top padding, as style.css
+   standing .229 of the wordmark's height above it, into the header's top padding. The header keeps
+   its height ("The header height doesn't need to be taller"), the two centered in it, as style.css
    explains */
 .wordmark{display:flex;align-items:flex-start;gap:calc(var(--mark-h) * .3)}
 .wordmark img{height:var(--mark-h);width:auto}

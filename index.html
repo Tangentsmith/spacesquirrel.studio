@@ -265,9 +265,15 @@ p{margin:0 0 1em;max-width:62ch}
 .end>div{min-width:0}
 @container page (min-width:829px){
   .pair,.two,.end{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .tut{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  /* the copy, a tutorial clip, the list (Greg, 4 December 2026: "embed one of the tutorial videos in
+     the Tutorials built in section ... in between the left hand copy and right hand list") */
+  .tut{grid-template-columns:minmax(0,5fr) minmax(200px,3fr) minmax(0,6fr)}
 }
 .product-logo{width:min(100%,340px);height:auto;margin:0 0 1.75rem}
+/* the tutorial clip: one short loop from a Kneady tutorial, vertical like all of them (the arm's handle,
+   from the Handles tutorial, kept here as its own copy so a docs rebuild can't move it) */
+.tut-clip{display:block;width:100%;max-width:260px;aspect-ratio:720/1280;height:auto;margin-inline:auto;border-radius:14px;
+  border:2px solid var(--line);background:var(--well);object-fit:cover}
 .video{display:block;aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:var(--well)}
 
 .does{display:grid;gap:1.2rem;margin-top:2.5rem}
@@ -370,6 +376,7 @@ p{margin:0 0 1em;max-width:62ch}
         <h2 id="tutorials-title">Tutorials built in.</h2>
         <p class="lede">Step-by-step tutorials that play inside Blender, with short clips and practice scenes. Kneady&rsquo;s own tutorials teach you how to build controls. You can author your own for your rig or add-on so users can start learning immediately.</p>
       </div>
+      <video class="tut-clip" src="media/tutorial_clip.mp4" poster="media/tutorial_clip.jpg" autoplay muted loop playsinline preload="metadata" aria-label="A clip from a Kneady tutorial: dragging a handle on an arm bends it"></video>
       <div class="does does-rows">
         <div><h3>Learn by doing</h3><p>Each step highlights the control you need in the UI, then ticks itself off when you’ve done it and moves to the next step.</p></div>
         <div><h3>Write your own</h3><p>Tutorials travel with a file or add-on, so your users learn your controls the moment they open it.</p></div>
@@ -498,6 +505,12 @@ p{margin:0 0 1em;max-width:62ch}
   addEventListener('resize', measure);
   measure();
 })();
+</script>
+<script>
+// the tutorial clip holds still for anyone who asks for less motion
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const v = document.querySelector('.tut-clip'); v.removeAttribute('autoplay'); v.pause(); v.controls = true;
+}
 </script>
 <script src="truck.js?v=943625"></script>
 </body>

@@ -192,8 +192,9 @@ p{margin:0 0 1em;max-width:62ch}
 /* 20px up from 3rem (Greg, 4 December 2026: "Move the Kneady controls logo up 10 pixels", then "another
    10 pixels up on desktop/tablet"; the phone keeps its own place) */
 .hero-logo{position:absolute;left:50%;top:calc(3rem - 20px);transform:translateX(-50%);width:calc(var(--hl) * 5.448);max-width:none;height:auto}
-/* 10px down (Greg, 4 December 2026: "Bring the Build controls copy down 10 pixels") */
-.hero-copy{position:absolute;z-index:1;left:var(--col-left);top:calc(var(--frame-top) + var(--fw) * .27867 - var(--hl) * 2.445 + 10px)}
+/* 20px down (Greg, 4 December 2026: "Bring the Build controls copy down 10 pixels", then "Down
+   another 10 pixels") */
+.hero-copy{position:absolute;z-index:1;left:var(--col-left);top:calc(var(--frame-top) + var(--fw) * .27867 - var(--hl) * 2.445 + 20px)}
 .hero-title{margin:0;
   font-size:var(--hl);width:6.6em;
   /* lit from the nearer headlight, 0.53 past the box's right edge and 2.5 down: warm white there,

@@ -270,10 +270,45 @@ p{margin:0 0 1em;max-width:62ch}
   .tut{grid-template-columns:minmax(0,5fr) minmax(200px,3fr) minmax(0,6fr)}
 }
 .product-logo{width:min(100%,340px);height:auto;margin:0 0 1.75rem}
-/* the tutorial clip: one short loop from a Kneady tutorial, vertical like all of them (the arm's handle,
-   from the Handles tutorial, kept here as its own copy so a docs rebuild can't move it) */
-.tut-clip{display:block;width:100%;max-width:260px;aspect-ratio:720/1280;height:auto;margin-inline:auto;border-radius:14px;
-  border:2px solid var(--line);background:var(--well);object-fit:cover}
+/* the tutorial clip in a mock of Kneady's Tutorials panel in Blender, as it looks in the clips:
+   Blender's dark theme, its header with the grip dots, the tutorial and step in a box, the clip, and
+   the panel's buttons (Greg, 4 December 2026: "mock up the ui in blender that goes around a clip like
+   this ... Use tutorial 2 clip 3", Change the Default Controls, step 3, Up and Down Grows It). The
+   clip is its own copy here, so a docs rebuild can't move it. Hovering it (or focusing it, or a tap
+   on a touch screen) enlarges the panel over the page ("hover over the playing clip and enlarge it") */
+.bl-spot{position:relative;z-index:2;width:100%;max-width:280px;margin-inline:auto;align-self:start;cursor:zoom-in;outline:none}
+.bl-spot:hover,.bl-spot:focus-visible,.bl-spot.is-big{z-index:5}
+.bl-spot.is-big{cursor:zoom-out}
+.bl-panel{--bl-bg:#303030;--bl-head:#3D3D3D;--bl-box:#282828;--bl-btn:#545454;--bl-blue:#4772B3;--bl-ink:#E6E6E6;
+  width:100%;
+  font:400 12.5px/1.3 Inter,"Instrument Sans",system-ui,sans-serif;color:var(--bl-ink);
+  background:var(--bl-bg);border-radius:8px;box-shadow:0 1px 0 #ffffff14 inset,0 10px 30px #0008;
+  transform-origin:50% 50%;transition:transform .3s ease,box-shadow .3s ease}
+/* the panel grows from its place, which keeps the hover while it moves */
+.bl-spot:hover .bl-panel,.bl-spot:focus-visible .bl-panel,.bl-spot.is-big .bl-panel{transform:translate(var(--bl-dx,0px),var(--bl-dy,0px)) scale(var(--bl-s,1.6));box-shadow:0 1px 0 #ffffff14 inset,0 24px 60px #000c}
+@media (prefers-reduced-motion:reduce){.bl-panel{transition:none}}
+.bl-head{display:flex;align-items:center;gap:6px;padding:6px 9px;background:var(--bl-head);border-radius:8px 8px 0 0;font-weight:500}
+.bl-head::before{content:"";width:7px;height:7px;border:solid #BDBDBD;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin:0 3px 0 2px}
+.bl-head .bl-grip{margin-left:auto;width:12px;height:8px;background:radial-gradient(circle,#8A8A8A 1px,transparent 1.3px) 0 0/4px 4px;opacity:.8}
+.bl-body{padding:7px}
+.bl-box{background:var(--bl-box);border-radius:5px;padding:7px 8px;display:grid;gap:7px}
+.bl-row{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.bl-row span{text-wrap:balance}
+.bl-row .bl-icon-book,.bl-row .bl-dot{margin-top:1px}.bl-row .bl-dot{margin-top:6px}
+.bl-icon-book{flex:none;width:12px;height:14px;border:1.5px solid #CFCFCF;border-radius:2px;position:relative}
+.bl-icon-book::after{content:"?";position:absolute;inset:0;font:700 9px/11px Inter,system-ui;text-align:center;color:#CFCFCF}
+.bl-dot{flex:none;width:4px;height:4px;border-radius:50%;background:#CFCFCF;margin:0 4px}
+.bl-clip{display:block;width:100%;aspect-ratio:720/1280;height:auto;margin:7px 0;border-radius:4px;background:#1D1D1D;object-fit:cover}
+.bl-btns{display:grid;grid-template-columns:1fr 1fr;gap:2px 1px}
+.bl-btn{display:flex;align-items:center;justify-content:center;gap:6px;height:24px;background:var(--bl-btn);white-space:nowrap}
+.bl-btn:first-child{border-radius:4px 0 0 4px}.bl-btn:nth-child(2){border-radius:0 4px 4px 0;background:var(--bl-blue)}
+.bl-btn.wide{grid-column:1/-1;border-radius:4px;margin-top:3px}
+.bl-eye{width:12px;height:7px;border:1.5px solid #E6E6E6;border-radius:50%;position:relative}
+.bl-eye::after{content:"";position:absolute;inset:1px 3.5px;border-radius:50%;background:#E6E6E6}
+.bl-check{width:10px;height:10px;border-radius:2px;background:#fff;position:relative}
+.bl-check::after{content:"";position:absolute;left:3px;top:0;width:3px;height:6px;border:solid var(--bl-blue);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.bl-x{font-size:13px;line-height:1;color:#CFCFCF}
+@container page (max-width:828px){.bl-spot{margin-block:.5rem}}
 .video{display:block;aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:var(--well)}
 
 .does{display:grid;gap:1.2rem;margin-top:2.5rem}
@@ -376,7 +411,23 @@ p{margin:0 0 1em;max-width:62ch}
         <h2 id="tutorials-title">Tutorials built in.</h2>
         <p class="lede">Step-by-step tutorials that play inside Blender, with short clips and practice scenes. Kneady&rsquo;s own tutorials teach you how to build controls. You can author your own for your rig or add-on so users can start learning immediately.</p>
       </div>
-      <video class="tut-clip" src="media/tutorial_clip.mp4" poster="media/tutorial_clip.jpg" autoplay muted loop playsinline preload="metadata" aria-label="A clip from a Kneady tutorial: dragging a handle on an arm bends it"></video>
+      <div class="bl-spot" tabindex="0" role="figure" aria-label="Kneady's Tutorials panel in Blender playing a clip from tutorial 2, Change the Default Controls, step 3: Up and Down Grows It. Hover or tap to enlarge it">
+       <div class="bl-panel">
+        <div class="bl-head" aria-hidden="true">Tutorials<span class="bl-grip"></span></div>
+        <div class="bl-body">
+          <div class="bl-box" aria-hidden="true">
+            <div class="bl-row"><i class="bl-icon-book"></i><span>2. Change the Default Controls, 3 of 5</span></div>
+            <div class="bl-row"><i class="bl-dot"></i><span>Step 3: Up and Down Grows It</span></div>
+          </div>
+          <video class="bl-clip" src="media/tutorial_clip.mp4?v=2" poster="media/tutorial_clip.jpg?v=2" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+          <div class="bl-btns" aria-hidden="true">
+            <div class="bl-btn"><i class="bl-eye"></i>Hide Panel</div>
+            <div class="bl-btn"><i class="bl-check"></i>Follow Video</div>
+            <div class="bl-btn wide"><span class="bl-x">&#x2715;</span>End Tutorial</div>
+          </div>
+        </div>
+       </div>
+      </div>
       <div class="does does-rows">
         <div><h3>Learn by doing</h3><p>Each step highlights the control you need in the UI, then ticks itself off when you’ve done it and moves to the next step.</p></div>
         <div><h3>Write your own</h3><p>Tutorials travel with a file or add-on, so your users learn your controls the moment they open it.</p></div>
@@ -507,10 +558,34 @@ p{margin:0 0 1em;max-width:62ch}
 })();
 </script>
 <script>
-// the tutorial clip holds still for anyone who asks for less motion
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const v = document.querySelector('.tut-clip'); v.removeAttribute('autoplay'); v.pause(); v.controls = true;
-}
+// the tutorial clip in its mock panel: a tap enlarges it on a touch screen (hover does on a mouse), a
+// tap anywhere else puts it back, Escape too; and it holds still for anyone who asks for less motion
+(() => {
+  const panel = document.querySelector('.bl-spot'), v = panel.querySelector('video');
+  // how big it grows and where: up to 1.6 times, as big as fits between the header and the bottom of
+  // the window (and its sides), moved just enough to stay inside them
+  // (called as it starts to grow, so its box is still its own size; that size from offsetWidth and
+  // offsetHeight, which a transform doesn't change)
+  function place() {
+    const b = panel.getBoundingClientRect(), r = { width: panel.offsetWidth, height: panel.offsetHeight,
+      left: b.left + b.width / 2 - panel.offsetWidth / 2, top: b.top + b.height / 2 - panel.offsetHeight / 2 }, top = (document.querySelector('.site-head')?.offsetHeight || 0) + 12;
+    const room = { h: innerHeight - top - 12, w: innerWidth - 24 };
+    const sc = Math.max(1, Math.min(1.6, room.h / r.height, room.w / r.width));
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, hw = r.width * sc / 2, hh = r.height * sc / 2;
+    const dx = Math.min(Math.max(cx, 12 + hw), innerWidth - 12 - hw) - cx;
+    const dy = Math.min(Math.max(cy, top + hh), innerHeight - 12 - hh) - cy;
+    panel.style.setProperty('--bl-s', sc.toFixed(3));
+    panel.style.setProperty('--bl-dx', dx.toFixed(1) + 'px');
+    panel.style.setProperty('--bl-dy', dy.toFixed(1) + 'px');
+  }
+  panel.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') place(); });
+  panel.addEventListener('focus', place);
+  panel.addEventListener('click', e => { if (matchMedia('(hover: none)').matches) {
+    if (!panel.classList.contains('is-big')) place(); panel.classList.toggle('is-big'); e.stopPropagation(); } });
+  document.addEventListener('click', () => panel.classList.remove('is-big'));
+  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { panel.classList.remove('is-big'); panel.blur(); } });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
+})();
 </script>
 <script src="truck.js?v=943625"></script>
 </body>

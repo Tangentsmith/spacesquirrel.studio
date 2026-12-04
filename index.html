@@ -184,7 +184,9 @@ p{margin:0 0 1em;max-width:62ch}
 .stage-hint{position:absolute;z-index:1;left:50%;top:calc(var(--frame-top) + var(--fw) * .47733 + 1.2rem);transform:translateX(-50%);font:600 .95rem/1.3 var(--body);color:var(--ink-soft);background:var(--raised);padding:.5rem .9rem;border-radius:999px;pointer-events:none;text-align:center;width:max-content;max-width:92%}
 @container page (max-width:668px){
   .scene-bg,.bench{--frame-top:1rem;--fw:calc(100cqw * 1.519);--frame-left:calc(100cqw * -.5856)}
-  .bench{height:auto;padding-top:calc(var(--frame-top) + var(--fw) * .47733 + 3.25rem)}
+  /* room for the hint between the truck and the headline: the hint starts 1.2rem below the stage's
+     frame and is 2.25rem tall, so at 3.25rem it all but touched the headline (Greg, 3 December 2026) */
+  .bench{height:auto;padding-top:calc(var(--frame-top) + var(--fw) * .47733 + 4.4rem)}
   .hero-title{position:relative;left:auto;top:auto;width:auto;font-size:clamp(2.4rem,11cqw,3.4rem);
     background:none;-webkit-text-fill-color:currentColor;filter:none}
 }
@@ -197,6 +199,19 @@ p{margin:0 0 1em;max-width:62ch}
    the demo, which went: the demo is the next thing down */
 .hero-more{padding-block:1rem 3.5rem}
 .hero-more .lede{max-width:none;margin:0;font-size:clamp(1.15rem,2cqi,1.55rem);line-height:1.5}
+/* the copy sits on the floor's grid, the busiest part of the stage, and its lines crossed every line
+   of it (the green axis ran through "Kneady Controls turns" on a laptop; Greg, 3 December 2026, "Do
+   it"). So the floor darkens to its own color behind the copy, a soft pool fading out at its edges,
+   and each letter carries a tight halo of that color, which takes the grid's lines away right where
+   the words are and leaves them everywhere else. The grid's fade from the top of the copy to the
+   line below is unchanged; this is on top of it. The color is the stage's floor, #07080A, so it
+   reads as the floor in shadow, not a box. */
+.hero-more .lede{position:relative;color:#BDBDBD;
+  text-shadow:0 0 .12em #07080A,0 0 .35em #07080A,0 0 .8em rgb(7 8 10 / .7)}
+.hero-more .lede::before{content:"";position:absolute;z-index:-1;inset:-1.5rem -2.5rem;background:rgb(7 8 10 / .62);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 30%,#000 70%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 30%,#000 70%,transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect;pointer-events:none}
 .hero-more .actions{margin-top:1.75rem}
 @container page (max-width:668px){
   .hero-more{padding-top:1.25rem}
@@ -264,17 +279,17 @@ p{margin:0 0 1em;max-width:62ch}
 
 <div class="scene-bg" aria-hidden="true">
   <div class="scene-sides"></div>
-  <img class="scene-plate" src="truck/stage.webp?v=943624" alt="" width="3150" height="2194">
+  <img class="scene-plate" src="truck/stage.webp?v=943625" alt="" width="3150" height="2194">
 </div>
 
 <main>
 <section class="hero" aria-labelledby="hero-title">
 <div class="bench">
   <div class="truck-stage" data-src="truck/" tabindex="0" role="application" aria-label="Kneady controls to try, on a truck: the arrow keys squash and lean it, Enter opens its menu, then 1 changes its color, 2 switches its lights, 3 opens its door and 4 turns its wheels">
-    <img class="shadow" src="truck/shadow.webp?v=943624" alt="" style="left:41.048%;top:47.493%;width:43.492%;height:9.845%">
-    <img class="pools" src="truck/pools.webp?v=943624" alt="" style="left:0.7619%;top:55.697%;width:44.349%;height:41.522%">
-    <img class="beams" src="truck/beams.webp?v=943624" alt="" style="left:13.556%;top:20.191%;width:48.444%;height:58.614%">
-    <img class="truck-poster" src="truck/poster.webp?v=943624" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:47.206%;top:23.564%;width:27.302%;height:34.594%">
+    <img class="shadow" src="truck/shadow.webp?v=943625" alt="" style="left:41.048%;top:47.493%;width:43.492%;height:9.845%">
+    <img class="pools" src="truck/pools.webp?v=943625" alt="" style="left:0.7619%;top:55.697%;width:44.349%;height:41.522%">
+    <img class="beams" src="truck/beams.webp?v=943625" alt="" style="left:13.556%;top:20.191%;width:48.444%;height:58.614%">
+    <img class="truck-poster" src="truck/poster.webp?v=943625" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:47.206%;top:23.564%;width:27.302%;height:34.594%">
     <canvas class="truck-canvas" aria-hidden="true"></canvas>
     <svg aria-hidden="true"></svg>
   </div>
@@ -440,6 +455,6 @@ p{margin:0 0 1em;max-width:62ch}
   measure();
 })();
 </script>
-<script src="truck.js?v=943624"></script>
+<script src="truck.js?v=943625"></script>
 </body>
 </html>

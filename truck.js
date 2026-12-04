@@ -378,11 +378,19 @@
     return onTruck(p) ? 'truck' : null;
   }
   function setHint(text) { if (hint && hint.textContent !== text) hint.textContent = text; }
+  // a phone or tablet can't hover, so it is asked to tap (Greg, 3 December 2026, agreeing that "Hover
+  // over the truck" was wrong there: a tap on the truck already wakes it, pointerdown below). A
+  // screen whose main pointer can't hover is a touch screen; a laptop with a touch screen as well
+  // as a trackpad hovers, and keeps the mouse's words
+  const touchOnly = matchMedia('(hover: none)');
+  const press = () => touchOnly.matches ? 'Tap' : 'Click';
   function hintFor() {
-    if (!active) return 'Hover over the truck';
-    if (menuOpen) return 'Drag Color, Door or Wheels sideways. Click Lights or Door.';
-    return 'Drag up or down to squash, sideways to lean. Click the button for more.';
+    if (!active) return touchOnly.matches ? 'Tap the truck' : 'Hover over the truck';
+    if (menuOpen) return `Drag Color, Door or Wheels sideways. ${press()} Lights or Door.`;
+    return `Drag up or down to squash, sideways to lean. ${press()} the button for more.`;
   }
+  setHint(hintFor());                               // before the renders load: the page's own words are the mouse's
+  touchOnly.addEventListener('change', () => setHint(hintFor()));
   function setActive(on) {
     clearTimeout(hideTimer);
     if (on === active) return;

@@ -78,6 +78,13 @@ p{margin:0 0 1em;max-width:62ch}
 .btn-pro{background:var(--acorn);color:var(--sky);border-color:var(--acorn);box-shadow:0 5px 0 var(--acorn-dark)}
 .btn-pro:hover{color:var(--sky);transform:translateY(2px);box-shadow:0 3px 0 var(--acorn-dark)}
 .btn-quiet{color:var(--ink);background:transparent}
+/* every free button: see-through, outlined in the Pro box's blue, its words a lighter blue to read
+   on the dark (the outline's own blue is 3.4:1 against the page, under the 4.5:1 that text needs)
+   (Greg, 4 December 2026: "Make all free buttons a light blue color but still transparent. Let's
+   start by using the blue color outline on the Kneady Controls pro box"); every Pro button the
+   filled yellow one */
+.btn-free{color:#8AABDD;background:transparent;border-color:var(--clay)}
+.btn-free:hover{color:#B3C9EB;background:rgb(71 114 179 / .15);border-color:#6F95D0}
 .btn-quiet:hover{background:var(--raised);border-color:#555}
 @media (prefers-reduced-motion:reduce){.btn-main:hover,.btn-pro:hover{transform:none}}
 
@@ -246,8 +253,7 @@ p{margin:0 0 1em;max-width:62ch}
    4 December 2026: "Hover. Drag. Done. Should be centered. Tactile controls copy goes under video.
    Left justified.") */
 /* then left again (Greg, 4 December 2026: "Left Justify Hover. Drag. Done.") */
-/* wider gaps between the beats (Greg, 4 December 2026: "add those spaces between") */
-.sec-title-center{text-align:left;margin:0 0 2rem;word-spacing:.35em}
+.sec-title-center{text-align:left;margin:0 0 2rem}
 .lede-under{margin:1.5rem 0 0}
 /* Free & Pro: its paragraph as wide as the two boxes under it (Greg, 4 December 2026: "Make the
    paragraph width match the boxes under it") */
@@ -336,9 +342,9 @@ p{margin:0 0 1em;max-width:62ch}
   <p class="lede">Kneady Controls turns any part of a model into controls. Hover, click and drag to shape parts and access deeper options. Whoever uses your rig, from animators to designers to clients, gets the controls you designed for them, right when they need them.</p>
   <div class="actions">
     <!-- TODO: link to the Kneady page on extensions.blender.org -->
-    <a class="btn btn-quiet" href="#pricing">Get Kneady Controls free</a>
+    <a class="btn btn-free" href="#pricing">Get Kneady Controls for free</a>
     <!-- TODO: link to the Kneady Pro listing on Superhive (until then, the Pro tier below) -->
-    <a class="btn btn-quiet" href="#pricing">Buy Kneady Controls Pro</a>
+    <a class="btn btn-pro" href="#pricing">Buy Kneady Controls Pro</a>
   </div>
 </div>
 </section>
@@ -383,7 +389,7 @@ p{margin:0 0 1em;max-width:62ch}
             <li>Blender 4.2 and later</li>
           </ul>
           <!-- TODO: link to the Kneady page on extensions.blender.org -->
-          <a class="btn btn-main" href="#">Get it on extensions.blender.org</a>
+          <a class="btn btn-free" href="#">Get Kneady Controls for free</a>
         </div>
         <div class="tier tier-pro">
           <h3>Kneady Controls Pro</h3>
@@ -400,7 +406,7 @@ p{margin:0 0 1em;max-width:62ch}
             <li>Installs alongside the free Kneady Controls</li>
           </ul>
           <!-- TODO: link to the Kneady Pro listing on Superhive -->
-          <a class="btn btn-pro" href="#">Get Kneady Controls Pro</a>
+          <a class="btn btn-pro" href="#">Buy Kneady Controls Pro</a>
         </div>
       </div>
     </section>

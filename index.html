@@ -285,6 +285,8 @@ p{margin:0 0 1em;max-width:62ch}
 
 .about-links{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}
 .about-links a{color:var(--ink)}
+/* while the signup is out, the About section is one column */
+#about{grid-template-columns:minmax(0,1fr)}
 .signup-form{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
 .sr{position:absolute;left:-9999px}
 .signup-form input{flex:1 1 240px;min-width:0;font:inherit;padding:.95rem 1.2rem;border-radius:999px;border:2px solid var(--line);background:#161616;color:var(--ink)}
@@ -403,23 +405,26 @@ p{margin:0 0 1em;max-width:62ch}
       </div>
     </section>
 
-    <section class="sec end" id="about" aria-label="About and updates">
+    <section class="sec end" id="about" aria-label="About">
       <div>
         <h2>Tools that make you smile.</h2>
         <p>Tangentsmith makes 3D tools that are quick to pick up, deep when you need them, and a whole lotta fun.</p>
         <p>It’s run by Greg Brown, a 3D artist who went on to design and manage 3D software. He started Tangentsmith to build the tools he always wanted, and share them.</p>
         <p class="about-links"><a href="https://www.linkedin.com/in/greg-brown-techevangelist">Greg on LinkedIn</a><a href="/made.html">How Kneady was made with the help of AI</a><!-- TODO: LinkedIn company page link --></p>
       </div>
+      <!-- The email signup is out until a mailing-list service is set up (Greg, 4 December 2026: "remove
+           email signup for now"). To bring it back, restore this column and point the form's action at
+           the service (e.g. Buttondown's embed-subscribe URL):
       <div>
         <h2>Hear about new tools first.</h2>
         <p class="lede">New releases, betas and the occasional work in progress. A few emails a month at most.</p>
-        <!-- TODO: point action at the mailing-list service (e.g. Buttondown's embed-subscribe URL) -->
         <form class="signup-form" action="#" method="post">
           <label class="sr" for="email">Email address</label>
           <input id="email" type="email" name="email" placeholder="you@example.com" required autocomplete="email">
           <button class="btn btn-main" type="submit">Subscribe</button>
         </form>
       </div>
+      -->
     </section>
 </div>
 </main>

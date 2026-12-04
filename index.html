@@ -115,11 +115,14 @@ p{margin:0 0 1em;max-width:62ch}
    z-index -1 puts it behind everything, in the same stacking context as the truck's layers, which
    blend with it (the shadow multiplies, the light adds): nothing between may start a stacking
    context, so the bench has no z-index and the truck's stage no mask or isolation. */
-/* Its floor runs down to the page's first line, under the copy and buttons, fading out from the top
-   of the copy to the line (Greg: "the grid needs to extend all the way to the bottom of the opening
-   section. Fades off to the first horizontal line", then "start at the top of the "Kneady Controls
-   turns any..." copy"): --fade-end is the line, measured from the stage's top as the page first
-   lays out, --fade-len how far above it the fade starts (the page's script sets both) */
+/* Its floor runs down under the copy and buttons, fading out from the top of the "Hover over the
+   truck" hint to just under the buttons (Greg, 4 December 2026: "make the backdrop ground plane
+   start fading at the hover over the truck button and have it end right under the two buttons", so
+   the grid is faint behind the copy). Until then it faded from the top of the copy to the page's
+   first line (Greg: "the grid needs to extend all the way to the bottom of the opening section.
+   Fades off to the first horizontal line", then "start at the top of the "Kneady Controls turns
+   any..." copy"). --fade-end is where it is gone, measured from the stage's top as the page first
+   lays out, --fade-len how far above that the fade starts (the page's script sets both) */
 .scene-bg{position:sticky;z-index:-1;top:var(--head-h,58px);height:calc(100vh - var(--head-h,58px));
   margin:0 -16px calc(var(--head-h,58px) - 100vh);overflow:hidden;pointer-events:none;opacity:var(--stage-strength,1);
   -webkit-mask-image:linear-gradient(#000 calc(var(--fade-end,900px) - var(--fade-len,200px)),transparent var(--fade-end,900px));
@@ -199,19 +202,12 @@ p{margin:0 0 1em;max-width:62ch}
    the demo, which went: the demo is the next thing down */
 .hero-more{padding-block:1rem 3.5rem}
 .hero-more .lede{max-width:none;margin:0;font-size:clamp(1.15rem,2cqi,1.55rem);line-height:1.5}
-/* the copy sits on the floor's grid, the busiest part of the stage, and its lines crossed every line
-   of it (the green axis ran through "Kneady Controls turns" on a laptop; Greg, 3 December 2026, "Do
-   it"). So the floor darkens to its own color behind the copy, a soft pool fading out at its edges,
-   and each letter carries a tight halo of that color, which takes the grid's lines away right where
-   the words are and leaves them everywhere else. The grid's fade from the top of the copy to the
-   line below is unchanged; this is on top of it. The color is the stage's floor, #07080A, so it
-   reads as the floor in shadow, not a box. */
-.hero-more .lede{position:relative;color:#BDBDBD;
-  text-shadow:0 0 .12em #07080A,0 0 .35em #07080A,0 0 .8em rgb(7 8 10 / .7)}
-.hero-more .lede::before{content:"";position:absolute;z-index:-1;inset:-1.5rem -2.5rem;background:rgb(7 8 10 / .62);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 30%,#000 70%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 30%,#000 70%,transparent);
-  -webkit-mask-composite:source-in;mask-composite:intersect;pointer-events:none}
+/* the copy sits on the floor's grid, whose lines crossed every line of it (the green axis ran through
+   "Kneady Controls turns" on a laptop), so it is a shade brighter than the site's other copy. A dark
+   halo round its letters and a dark pool behind it took the lines away there for a day (3 December
+   2026); Greg had them out ("Let's remove the drop shadow behind the paragraph"), the floor fading
+   out sooner instead - see the stage's fade, .scene-bg */
+.hero-more .lede{color:#BDBDBD}
 .hero-more .actions{margin-top:1.75rem}
 @container page (max-width:668px){
   .hero-more{padding-top:1.25rem}
@@ -428,17 +424,19 @@ p{margin:0 0 1em;max-width:62ch}
     root.style.setProperty('--stage-strength', strength.toFixed(3));
     root.style.setProperty('--head-bg', `rgb(${SKY.map((v, i) => Math.round(v + (TOP[i] - v) * strength)).join(',')})`);
   }
-  // the floor's fade, from the top of the copy under the headline down to the page's first line
-  // (Greg, 29 November 2026: "I also want the falloff of the grid to start at the top of the
-  // "Kneady Controls turns any..." copy fading off down to the line at the end of that section"):
-  // on the stage behind (from its top, the bench's top as the page first lays out), and on the
-  // truck's light and shadow, which scroll with the line (from each one's top)
-  const copy = document.querySelector('.hero-more .lede'), line = document.querySelector('main .sec');
+  // the floor's fade, from the top of the "Hover over the truck" hint down to just under the two
+  // buttons (Greg, 4 December 2026: "make the backdrop ground plane start fading at the hover over
+  // the truck button and have it end right under the two buttons"; from 29 November it ran from the
+  // top of the copy to the line at the end of the section): on the stage behind (from its top, the
+  // bench's top as the page first lays out), and on the truck's light and shadow, which scroll with
+  // the page (from each one's top). The hint stands where the stage's frame ends, so the truck's own
+  // shadow, under its tires above it, is whole
+  const hint = document.querySelector('.stage-hint'), buttons = document.querySelector('.hero-more .actions');
   const layers = document.querySelectorAll('.truck-stage .shadow, .truck-stage .pools, .truck-stage .beams');
   function fades() {
     const top = bench.getBoundingClientRect().top + scrollY;
-    const end = line.getBoundingClientRect().top + scrollY - top;
-    const start = copy.getBoundingClientRect().top + scrollY - top;
+    const end = buttons.getBoundingClientRect().bottom + scrollY - top;
+    const start = hint.getBoundingClientRect().top + scrollY - top;
     const len = Math.max(1, end - start);
     root.style.setProperty('--fade-end', end.toFixed(1) + 'px');
     root.style.setProperty('--fade-len', len.toFixed(1) + 'px');

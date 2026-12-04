@@ -88,13 +88,22 @@ def setp(obj, key, value):
     obj[key] = value
     obj.update_tag()
 
-FRONT = ['RimF.L', 'RimF.R', 'TireF.L', 'TireF.R']
-
 # --- what Greg's viewport shows, not what a render would. He lit the truck in the viewport with
 # some lights and panels hidden there (the eye) but still on for rendering: Stage Key, Fill and the
 # two Rims, two of the panels. A render would bring them all back, so anything hidden in his view
 # layer stays out of these renders too.
 vl = bpy.context.view_layer
+# keep= names an object his viewport leaves out. Since the rebuilt truck (SemitruckCarToon5, 3
+# December 2026) the floor is left out by its collection, Trailer, being excluded from the view layer
+# rather than by its eye: an excluded collection renders nothing, whatever its objects say, so a kept
+# object outside the view layer is linked into the scene's own collection for these renders (the
+# file is never saved)
+for name in KEEP:
+    o = O.get(name)
+    if o is not None and o.name not in vl.objects:
+        scene.collection.objects.link(o)
+        print('kept, from an excluded collection:', name, flush=True)
+vl.update()
 hidden = []
 RENDERS = {'MESH', 'CURVE', 'SURFACE', 'META', 'FONT', 'VOLUME', 'LIGHT', 'POINTCLOUD', 'CURVES'}
 for o in scene.objects:
@@ -120,11 +129,31 @@ for v in ground.data.vertices:
 # EEVEE's shadows need more room at this size than the 512 MB they have ("Shadow buffer full")
 scene.eevee.shadow_pool_size = '2048'
 
-# the truck: what the camera sees of it, the ground and the beams' haze not counted
-truck = [o for o in bpy.data.collections['Truck'].all_objects if o.type in {'MESH', 'CURVE'}
+# the truck: what the camera sees of it, the ground and the beams' haze not counted. Every mesh the
+# render shows, not a collection's: the rebuilt truck's parts sit in a collection of their own
+# ("Collection 3"), the first truck's in Truck, and either way nothing else in the scene is a mesh
+# the camera sees
+truck = [o for o in vl.objects if o.type in {'MESH', 'CURVE'}
          and o is not ground and o not in panels and not o.hide_render and o.visible_camera]
-beams = [o for o in scene.objects if o.type == 'VOLUME' and not o.hide_render]
+beams = [o for o in vl.objects if o.type == 'VOLUME' and not o.hide_render]
 print('truck objects', len(truck), 'beam volumes', [o.name for o in beams], flush=True)
+
+# the front wheels: whatever the Steer property turns, and what rides on it. Named once (the first
+# truck's RimF / TireF on their Steer Pivots); the rebuilt truck's Wheel (4) and Wheel (2) carry their
+# tires, turned by drivers of their own, so they are found by what drives them
+def _descendants(o):
+    out = []
+    for c in o.children:
+        out += [c] + _descendants(c)
+    return out
+steered = set()
+for o in scene.objects:
+    ad = o.animation_data
+    if ad and any(t.id is body and 'Steer' in (t.data_path or '')
+                  for fc in ad.drivers for v in fc.driver.variables for t in v.targets):
+        steered |= {o, *_descendants(o)}
+FRONT = sorted(o.name for o in steered if o in truck)
+print('front wheels', FRONT, flush=True)
 
 # --- the truck's area in the plate: round the truck with its door open and its wheels steered,
 # every state a layer shows, and room for its edges
@@ -292,6 +321,18 @@ PAINT = (body['Paint Hue'], body['Paint Saturation'], body['Paint Brightness'])
 # shadow rather than the stage's lamps'.
 SHADOW_SAMPLES = 512
 SHADOW_SKY = True
+# And the contact shadow (3 December 2026). Greg, rendering the rebuilt truck: "Remember we want a
+# nice contact shadow under the truck and wheels, on top of the wireframe Grid ground." The sky's
+# shadow is the truck's whole footprint, dense under the cab where the truck itself hides it, and
+# light round the edges where it shows; on a floor this dark, laid on at 50%, the grid ran at full
+# strength right up to the tires and the truck looked to float. So a second pass, shadow_contact:
+# the floor shows its own ambient occlusion, out to CONTACT_DISTANCE - white where nothing is near,
+# darkening where a tire or the bumper comes close, black where they meet it - with the truck unseen
+# by the camera as above. pack_site.py lays it on with the sky's shadow, darker, but only near the
+# contact. The camera looks across the floor, so the shadow shows mostly on the grid's lines, a
+# meter apart: 0.35 m reached so few of them that it hardly showed; 0.9 m dims them as they come in
+# under the truck and up to each tire.
+CONTACT_DISTANCE = 0.9                           # meters: a tire is 1.75 across
 def shadow_box():
     """The floor around the truck: past its area to each side, from its middle down below it."""
     ax0, ay0, ax1, ay1 = AREA
@@ -359,6 +400,32 @@ def shadow_catch():
     r.border_min_y, r.border_max_y = 1.0 - by1 / H1, 1.0 - by0 / H1
     render('shadow_catch')
     print('shadow box', SB, flush=True)
+    # the contact shadow: the floor's own ambient occlusion, as plain light (Standard view, linear)
+    ground.is_shadow_catcher = False
+    ao_mat = bpy.data.materials.new('contact ao')
+    ao_mat.use_nodes = True
+    nt = ao_mat.node_tree
+    nt.nodes.clear()
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion')
+    ao.samples = 32
+    ao.only_local = False
+    ao.inside = False
+    ao.inputs['Color'].default_value = (1.0, 1.0, 1.0, 1.0)
+    ao.inputs['Distance'].default_value = CONTACT_DISTANCE
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Strength'].default_value = 1.0
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(ao.outputs['Color'], em.inputs['Color'])
+    nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
+    slots = [(s, s.material) for s in ground.material_slots]
+    for s, _ in slots:
+        s.material = ao_mat
+    look_linear()
+    r.film_transparent = False
+    render('shadow_contact')
+    for s, m in slots:
+        s.material = m
+    bpy.data.materials.remove(ao_mat)
     # put everything back
     for o, c, g, t in keep:
         o.visible_camera, o.visible_glossy, o.visible_transmission = c, g, t
@@ -505,7 +572,16 @@ for k in range(DOOR_FRAMES + 1):
     for o in truck_body:
         o.visible_camera = True
     ground.hide_render = True
+    # door_T is the truck's shape alone, its alpha what pack_site counts as truck. A panel shown for
+    # its light (show=) is in sight here too, and since the rebuilt scene's move (3 December 2026)
+    # Plane.001's near corner reaches into the truck's area: counted as truck, it showed on the page
+    # as a bright speck above the cab. Its light doesn't matter to a shape, so it leaves the
+    # camera's sight for this one
+    for n in QUADS:
+        O[n].visible_camera = False
     render('door_T_%d' % k)
+    for n in QUADS:
+        O[n].visible_camera = True
 ground.hide_render = False
 setp(door, 'Open', 0.0)
 paint(False); lights(True)

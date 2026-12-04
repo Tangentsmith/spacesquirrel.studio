@@ -64,11 +64,11 @@ html::before,body::before,body::after{content:"";position:absolute;z-index:-1;po
 }
 html::before{left:0;right:0;top:var(--stage-top);margin-top:calc(var(--stage-fw) * -.3);height:0;
   padding-bottom:calc(var(--stage-fw) * 1.46267);
-  background:linear-gradient(#585858 0%,#575757 3.69%,#565656 7.39%,#545454 11.08%,#505050 14.77%,#4B4B4B 18.51%,#444444 22.21%,#3B3B3B 25.9%,#323232 29.59%,#282828 33.33%,#202020 37.03%,#1B1B1B 40.72%,#1E1D1E 44.41%,#060606 48.11%,#050608 51.85%,#050507 55.54%,#040406 59.23%,#040406 74.05%,#040405 77.75%,#040405 81.44%,#040404 85.18%,#040404 96.26%,#040405 100%);
+  background:linear-gradient(#575757 0%,#565656 3.69%,#565656 7.39%,#545454 11.08%,#505050 14.77%,#4B4B4B 18.51%,#444444 22.21%,#3B3B3B 25.9%,#323232 29.59%,#282828 33.33%,#202020 37.03%,#1B1B1B 40.72%,#1E1D1E 44.41%,#07080C 48.11%,#080A0C 51.85%,#080A0C 55.54%,#08090B 59.23%,#08080B 62.93%,#08080B 66.67%,#08080A 70.36%,#08080A 77.75%,#07080A 81.44%,#07080A 100%);
   -webkit-mask-image:var(--stage-fade);mask-image:var(--stage-fade)}
 body::before{left:var(--stage-left);top:var(--stage-top);margin-top:calc(var(--stage-fw) * -.3);
   width:calc(var(--stage-fw) * 2.1);aspect-ratio:3150/2194;
-  background:url(truck/stage.webp?v=943622) 0 0/100% 100% no-repeat;
+  background:url(truck/stage.webp?v=943623) 0 0/100% 100% no-repeat;
   -webkit-mask-image:var(--stage-fade),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
   mask-image:var(--stage-fade),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
   -webkit-mask-composite:source-in;mask-composite:intersect}

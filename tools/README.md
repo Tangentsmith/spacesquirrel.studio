@@ -25,7 +25,11 @@ from a set of renders in `truck/`:
 - the truck's drop shadow (`shadow.webp`), from the scene's own light: a
   Cycles render with the floor as a Shadow Catcher, the truck unseen but still
   blocking light. It is laid on at 50% at its darkest, so the grid shows
-  through (`SHADOW_MAX` in `pack_site.py`);
+  through (`SHADOW_MAX` in `pack_site.py`). Under it is a contact shadow,
+  the floor's own ambient occlusion out to 90 cm (`CONTACT_DISTANCE` in
+  `render_site.py`): darker where the tires and the truck meet the floor,
+  85% at the darkest (`CONTACT_MAX`), and fading to nothing 90 cm out, so
+  the grid's lines dim as they run in under the truck;
 - the truck with white and with black paint, so the page can recolor it;
 - the door at 16 more angles;
 - the front wheels at 17 steering angles. The page shows the nearest, never a
@@ -46,7 +50,9 @@ stage picture's `?v=` number.
 shows: an object hidden in the viewport stays out of the render, whatever its
 camera icon says. Two settings at the end of step 2 change that:
 - **`keep=`** names objects to render even though the viewport hides them.
-  `Plane` is the floor, hidden in the viewport.
+  `Plane` is the floor, left out of the viewport: in `SemitruckCarToon5.blend`
+  its collection, Trailer, is excluded from the view layer, so the render
+  links it into the scene for the renders (the file is never saved).
 - **`show=`** names glowing panels to keep in the camera's sight. EEVEE only
   takes light from a glowing surface that's inside the render, so the render
   takes in `Plane.001`, the panel above the truck. `pack_site.py` then paints
@@ -54,9 +60,17 @@ camera icon says. Two settings at the end of step 2 change that:
 
 The color the truck starts in is the scene's own paint. The grid's origin is
 the scene's origin, as in Blender's viewport: under the truck's front tires
-since 29 November 2026. The floor's light is the scene's too: `Stage Rim L`
-lights the truck but not the floor (light linking: the floor is excluded in
-its Light Linking collection), so the ground is evenly lit.
+since 29 November 2026 (and again in the rebuilt truck of 3 December 2026,
+whose scene was moved 4.194 m to put them there). The floor's light is the
+scene's too. In `SemitruckCarToon3.blend` `Stage Rim L` lit the truck but not
+the floor (light linking: the floor excluded in its Light Linking collection);
+`SemitruckCarToon5.blend` has no light linking, so the rim lights the floor a
+little as well.
+
+The truck's parts are found by what they are, not by name: every mesh the
+render shows is the truck, the front wheels are whatever the `Steer` property
+on `Carpaint` turns (and what rides on it), the door is `DL`'s `Open`, and
+the paint and lights are `Carpaint`'s properties.
 
 In **PowerShell** (Start menu, type `PowerShell`, open it), with the truck's
 `.blend` saved:
@@ -64,7 +78,7 @@ In **PowerShell** (Start menu, type `PowerShell`, open it), with the truck's
 1. Go to the site folder: `cd $HOME\Projects\spacesquirrel.studio`
 2. Render into a scratch folder (about nine minutes; Blender opens the file
    without a window and never saves it):
-   `& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b "$HOME\Downloads\KneadyAssets\SemitruckCarToon.blend" --factory-startup -P tools/truck/render_site.py -- "$env:TEMP\truck_layers" all keep=Plane show=Plane.001`
+   `& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b "$HOME\Downloads\KneadyAssets\SemitruckCarToon5.blend" --factory-startup -P tools/truck/render_site.py -- "$env:TEMP\truck_layers" all keep=Plane show=Plane.001`
 3. Pack them into `truck/`:
    `& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup -P tools/truck/pack_site.py -- "$env:TEMP\truck_layers" truck`
 4. Write the new numbers into the page:

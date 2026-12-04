@@ -144,6 +144,29 @@ def real_change(signed, thresh, r=5, grow=6):
         m = m.max(-1)
     return box_blur((m > thresh).astype(np.float32), grow) > 0
 
+def run_max(a, r, axis):
+    """The largest value within r of each pixel along one axis, edges clamped; in bands, to keep
+    memory down."""
+    from numpy.lib.stride_tricks import sliding_window_view
+    pad = [(0, 0), (0, 0)]
+    pad[axis] = (r, r)
+    b = np.pad(a, pad, mode='edge')
+    out = np.empty_like(a)
+    step = 64
+    for i in range(0, a.shape[1 - axis], step):
+        sl = [slice(None), slice(None)]
+        sl[1 - axis] = slice(i, i + step)
+        out[tuple(sl)] = sliding_window_view(b[tuple(sl)], 2 * r + 1, axis=axis).max(-1)
+    return out
+
+def fill_closed(c, rx=40, ry=14):
+    """A grayscale closing (the largest value near, then the smallest of those): fills a light spot
+    narrower than the window that dark lies on both sides of. The tires sink 1.8 cm into the floor,
+    and the floor inside each comes out of the contact pass unoccluded - a light core inside each
+    tire's dark ring. The tire hides it, but not every pixel of its edge."""
+    d = run_max(run_max(c, rx, 1), ry, 0)
+    return -run_max(run_max(-d, rx, 1), ry, 0)
+
 def smoothstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0.0, 1.0)
     return t * t * (3 - 2 * t)
@@ -226,6 +249,14 @@ SHADOW_MAX = 0.5
 # straight line. What it takes below SHADOW_FLOOR is left off, so the shadow fades to nothing well
 # inside the box, compact, a drop shadow
 SHADOW_FLOOR = 0.06
+# The contact shadow (render_site.py, shadow_contact; 3 December 2026, Greg: "a nice contact shadow
+# under the truck and wheels, on top of the wireframe Grid ground"): the floor's own ambient
+# occlusion out to 0.9 m, laid on with the sky's shadow at CONTACT_MAX where a tire meets the floor -
+# darker than the sky's 50%, but only there, fading to nothing 0.9 m out, so the grid's lines dim as
+# they come in under the truck and stop short of black only at the tires themselves. Below
+# CONTACT_FLOOR is the occlusion pass's own noise, left off as SHADOW_FLOOR is.
+CONTACT_MAX = 0.85
+CONTACT_FLOOR = 0.01
 catch = os.path.join(SRC, 'shadow_catch.png')
 if os.path.exists(catch) and 'shadow_box' in site:
     sx0, sy0, sx1, sy1 = site['shadow_box']
@@ -236,11 +267,21 @@ if os.path.exists(catch) and 'shadow_box' in site:
     print('shadow: the truck keeps %.0f%% of the floor\'s light at most (Shadow Catcher); laid on at %.0f%%'
           % (100 * peak, 100 * SHADOW_MAX), flush=True)
     occ = np.clip((occ - SHADOW_FLOOR) / max(peak - SHADOW_FLOOR, 1e-4), 0.0, 1.0) * SHADOW_MAX
+    dark = occ
+    if os.path.exists(os.path.join(SRC, 'shadow_contact.exr')):
+        ct = np.zeros((H, W), np.float32)
+        ct[sy0:sy1, sx0:sx1] = 1.0 - np.clip(load('shadow_contact')[..., 0], 0.0, 1.0)
+        ct = box_blur(fill_closed(ct), 1)
+        ct_peak = float(np.percentile(ct[ct > 0.05], 99.9)) if (ct > 0.05).any() else 1.0
+        print('contact: the floor loses %.0f%% of its ambient light at most (occlusion); laid on at %.0f%%'
+              % (100 * ct_peak, 100 * CONTACT_MAX), flush=True)
+        ct = np.clip((ct - CONTACT_FLOOR) / max(ct_peak - CONTACT_FLOOR, 1e-4), 0.0, 1.0) * CONTACT_MAX
+        dark = 1.0 - (1.0 - occ) * (1.0 - ct)                # each takes its share of what is left
     # the edge of the box rendered: the shadow is gone well before it, but not to the last bit
     edge = np.zeros((H, W), np.float32)
     edge[sy0:sy1, sx0:sx1] = 1.0
     edge = box_blur(np.pad(edge[8:-8, 8:-8], 8), 8)
-    shade = 1.0 - (occ * edge)[..., None] * FADE
+    shade = 1.0 - (dark * edge)[..., None] * FADE
     shade = np.repeat(shade, 3, axis=-1) if shade.shape[-1] == 1 else shade
     # kept where it darkens by more than a level and a half: far back, where the floor fades out,
     # the catcher leaves a faint line (1-2% before the scaling, nothing to see), which would

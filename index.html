@@ -75,18 +75,21 @@ p{margin:0 0 1em;max-width:62ch}
 .btn{display:inline-block;font:600 1.05rem/1 var(--body);padding:1rem 1.4rem;border-radius:999px;text-decoration:none;border:2px solid var(--line);cursor:pointer}
 .btn-main{background:var(--clay);color:#fff;border-color:var(--clay);box-shadow:0 5px 0 var(--clay-dark)}
 .btn-main:hover{color:#fff;transform:translateY(2px);box-shadow:0 3px 0 var(--clay-dark)}
-.btn-pro{background:var(--acorn);color:var(--sky);border-color:var(--acorn);box-shadow:0 5px 0 var(--acorn-dark)}
-.btn-pro:hover{color:var(--sky);transform:translateY(2px);box-shadow:0 3px 0 var(--acorn-dark)}
+/* the Pro buttons see-through and outlined in yellow, like the free ones in blue (Greg, 4 December
+   2026: "Make the yellow button an outline like the blue"); the yellow reads well on the dark as it
+   is, so the words are the outline's own color */
+.btn-pro{background:transparent;color:var(--acorn);border-color:var(--acorn)}
+.btn-pro:hover{color:#FFC27A;background:rgb(255 160 50 / .12);border-color:#FFB55C}
 .btn-quiet{color:var(--ink);background:transparent}
 /* every free button: see-through, outlined in the Pro box's blue, its words a lighter blue to read
    on the dark (the outline's own blue is 3.4:1 against the page, under the 4.5:1 that text needs)
    (Greg, 4 December 2026: "Make all free buttons a light blue color but still transparent. Let's
    start by using the blue color outline on the Kneady Controls pro box"); every Pro button the
-   filled yellow one */
+   yellow one */
 .btn-free{color:#8AABDD;background:transparent;border-color:var(--clay)}
 .btn-free:hover{color:#B3C9EB;background:rgb(71 114 179 / .15);border-color:#6F95D0}
 .btn-quiet:hover{background:var(--raised);border-color:#555}
-@media (prefers-reduced-motion:reduce){.btn-main:hover,.btn-pro:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.btn-main:hover{transform:none}}
 
 /* ---- the bench: Greg's truck scene as his Blender viewport shows it (29 November 2026: "I want
    the viewport background in this scene to be part of the new graphic on the website including the

@@ -242,6 +242,11 @@ p{margin:0 0 1em;max-width:62ch}
 .sec{padding-block:3.5rem;border-top:1px solid var(--line)}
 .pair,.two,.tut,.end{display:grid;gap:1rem 3rem}
 .pair{align-items:end;margin-bottom:2rem}
+/* the Kneady section's heading centered over the video, its line under the video, left (Greg,
+   4 December 2026: "Hover. Drag. Done. Should be centered. Tactile controls copy goes under video.
+   Left justified.") */
+.sec-title-center{text-align:center;margin:0 0 2rem}
+.lede-under{margin:1.5rem 0 0}
 .pair h2,.pair .lede{margin:0}
 .end>div{min-width:0}
 @container page (min-width:829px){
@@ -333,18 +338,14 @@ p{margin:0 0 1em;max-width:62ch}
 
 <div class="wrap">
     <section class="sec" id="kneady" aria-labelledby="kneady-title">
-      <div class="pair">
-        <div>
-          <h2 id="kneady-title">Hover. Drag. Done.</h2>
-        </div>
-        <p class="lede">Tactile controls for anything in Blender, right on the model, where your eyes already are.</p>
-      </div>
+      <h2 id="kneady-title" class="sec-title-center">Hover. Drag. Done.</h2>
       <!-- TODO: replace VIDEO_ID with the demo video's YouTube ID -->
       <iframe class="video" src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Kneady Controls demo" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      <p class="lede lede-under">Tactile controls for anything in Blender, right on the model, where your eyes already are.</p>
       <div class="does does-rules">
         <div><h3>Hover a part</h3><p>Controls appear on the surface right under your mouse. No more digging through an entire UI.</p></div>
-        <div><h3>Click and drag</h3><p>Each drag direction can do something different. Hold Alt mid-drag to fluidly switch, and the whole move undoes in one step. Click to open deeper menus and custom handles.</p></div>
-        <div><h3>Drive anything</h3><p>Bones, modifier inputs, any property. A posing tool for animators, a configurator for designers.</p></div>
+        <div><h3>Click and drag</h3><p>Each drag direction can do something different. Hold Alt mid-drag to fluidly switch. Click to open deeper menus and custom handles.</p></div>
+        <div><h3>Drive anything</h3><p>Drive bones, modifier inputs or any property. A posing tool for animators, a configurator for designers.</p></div>
       </div>
     </section>
 

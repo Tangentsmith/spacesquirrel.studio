@@ -289,3 +289,5 @@ kbd{font:700 .9em var(--body);background:var(--raised);border:1px solid #555;bor
 .prose{max-width:42rem}
 .prose p{margin:0 0 1.1rem}
 .prose .signoff{color:var(--ink-soft);margin-top:1.75rem}
+/* Support page, while the stores review Kneady (4 December 2026): a note over the install steps */
+.soon-note{max-width:none;margin:0 0 1rem;padding:.9rem 1.2rem;border:1px dashed #FFA032;border-radius:12px;color:var(--ink);background:rgb(255 160 50 / .06)}

@@ -133,9 +133,10 @@ p{margin:0 0 1em;max-width:62ch}
    the user scrolls downward. Truck and shadow and lights are left behind"), fading toward the page's
    color as it goes (his choice of three: the whole page, fading), the header fading with it so the
    two stay one. Sticky, the page's own height its range; it takes no room (its negative margin), and
-   z-index -1 puts it behind everything, in the same stacking context as the truck's layers, which
-   blend with it (the shadow multiplies, the light adds): nothing between may start a stacking
-   context, so the bench has no z-index and the truck's stage no mask or isolation. */
+   z-index -1 puts it behind everything, in the same stacking context as the truck's beams, which
+   add their light to it (plus-lighter): nothing between may start a stacking context, so the bench
+   has no z-index and the truck's stage no mask or isolation. Safari adds it to nothing, so it gets
+   beams it can lay on as they are (the truck's layers, below). */
 /* Its floor runs down under the copy and buttons, fading out from the top of the "Hover over the
    truck" hint to the line that starts the next section, on a curve that drops fast and then trails
    off: the floor's strength is (1 - t)^3 over the fade, so it is half gone at the top of the copy
@@ -177,13 +178,24 @@ p{margin:0 0 1em;max-width:62ch}
     color-mix(in srgb,var(--head-top) 68.4%,transparent) 37.5%,color-mix(in srgb,var(--head-top) 50%,transparent) 50%,
     color-mix(in srgb,var(--head-top) 31.6%,transparent) 62.5%,color-mix(in srgb,var(--head-top) 15.6%,transparent) 75%,
     color-mix(in srgb,var(--head-top) 4.3%,transparent) 87.5%,transparent)}
-/* the truck's own layers over the stage, scrolling with the page: its shadow (multiplied), the
-   light its lights throw (added), the truck. Their fade into the page is in their pictures. */
+/* the truck's own layers over the stage, scrolling with the page: its shadow, the light its lights
+   throw on the floor (pools) and in the air (beams), the truck. Their fade into the page is in their
+   pictures. The shadow and the pools are pictures with transparency, laid on as they are; the beams
+   are added (plus-lighter). Until 7 December 2026 the shadow was multiplied and the pools added too,
+   and Safari blended them with nothing, so a friend saw the truck in a white box (the shadow) beside
+   a black one (the light): the shadow is now black with an alpha, the same picture as a multiply,
+   and the pools the same light as a color with an alpha, within 3 levels. The beams are too bright
+   for that everywhere - it dims the grid's lines under them - so only Safari gets them so:
+   truck.js swaps in beams_flat.webp and marks them .is-flat, and until it has, Safari keeps them
+   hidden (font:-apple-system-body is a system font only Safari's engine knows; every browser on an
+   iPhone or iPad is Safari's engine). tools/truck/flat_layers.py makes the pictures. */
 .truck-stage{position:absolute;left:calc(var(--frame-left) - var(--fw) * .55);top:calc(var(--frame-top) - var(--fw) * .3);
   width:calc(var(--fw) * 2.1);aspect-ratio:3150/2194;touch-action:pan-y}
 .truck-stage>*{position:absolute}
-.truck-stage .shadow{mix-blend-mode:multiply;max-width:none}
-.truck-stage .beams,.truck-stage .pools{mix-blend-mode:plus-lighter;max-width:none}
+.truck-stage .shadow,.truck-stage .pools{max-width:none}
+.truck-stage .beams{mix-blend-mode:plus-lighter;max-width:none}
+.truck-stage .beams.is-flat{mix-blend-mode:normal}
+@supports (font:-apple-system-body){.truck-stage .beams:not(.is-flat){visibility:hidden}}
 .truck-stage.lights-off .beams,.truck-stage.lights-off .pools{visibility:hidden}
 .truck-stage .truck-poster{max-width:none}
 .truck-stage.is-ready .truck-poster{visibility:hidden}
@@ -360,7 +372,7 @@ p{margin:0 0 1em;max-width:62ch}
 
 <div class="scene-bg" aria-hidden="true">
   <div class="scene-sides"></div>
-  <img class="scene-plate" src="truck/stage.webp?v=943625" alt="" width="3150" height="2194">
+  <img class="scene-plate" src="truck/stage.webp?v=943626" alt="" width="3150" height="2194">
 </div>
 
 <main>
@@ -368,10 +380,10 @@ p{margin:0 0 1em;max-width:62ch}
 <div class="bench">
   <img class="hero-logo" src="brand/kneady_controls_dark.svg" alt="Kneady Controls" width="1000" height="408">
   <div class="truck-stage" data-src="truck/" tabindex="0" role="application" aria-label="Kneady controls to try, on a truck: the arrow keys squash and lean it, Enter opens its menu, then 1 changes its color, 2 switches its lights, 3 opens its door and 4 turns its wheels">
-    <img class="shadow" src="truck/shadow.webp?v=943625" alt="" style="left:41.048%;top:47.493%;width:43.492%;height:9.845%">
-    <img class="pools" src="truck/pools.webp?v=943625" alt="" style="left:0.7619%;top:55.697%;width:44.349%;height:41.522%">
-    <img class="beams" src="truck/beams.webp?v=943625" alt="" style="left:13.556%;top:20.191%;width:48.444%;height:58.614%">
-    <img class="truck-poster" src="truck/poster.webp?v=943625" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:47.206%;top:23.564%;width:27.302%;height:34.594%">
+    <img class="shadow" src="truck/shadow.webp?v=943626" alt="" style="left:41.048%;top:47.493%;width:43.492%;height:9.845%">
+    <img class="pools" src="truck/pools.webp?v=943626" alt="" style="left:0.7619%;top:55.697%;width:44.349%;height:41.522%">
+    <img class="beams" src="truck/beams.webp?v=943626" alt="" style="left:13.556%;top:20.191%;width:48.444%;height:58.614%">
+    <img class="truck-poster" src="truck/poster.webp?v=943626" alt="A red cartoon truck with its headlights on, on a dark stage with a 3D viewport's floor grid" style="left:47.206%;top:23.564%;width:27.302%;height:34.594%">
     <canvas class="truck-canvas" aria-hidden="true"></canvas>
     <svg aria-hidden="true"></svg>
   </div>
@@ -413,7 +425,7 @@ p{margin:0 0 1em;max-width:62ch}
       <figure class="kp" aria-label="Kneady's tutorial player in Blender: Drive More Than Bones, step 3 of 5, Try It">
         <div class="kp-head"><span>2. Drive More Than Bones</span><span>3 / 5</span></div>
         <div class="kp-frame" tabindex="0" role="img" aria-label="The step's clip: dragging the cube's button up rounds it into a sphere, left and right twists it. Hover, focus or tap to enlarge it">
-          <video class="kp-clip" src="media/tutorial_clip.mp4?v=3" poster="media/tutorial_clip.jpg?v=3" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+          <video class="kp-clip" src="media/tutorial_clip.mp4?v=943626" poster="media/tutorial_clip.jpg?v=943626" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
         </div>
         <figcaption>
           <p class="kp-label">In the viewport</p>
@@ -588,6 +600,6 @@ p{margin:0 0 1em;max-width:62ch}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
 })();
 </script>
-<script src="truck.js?v=943625"></script>
+<script src="truck.js?v=943626"></script>
 </body>
 </html>

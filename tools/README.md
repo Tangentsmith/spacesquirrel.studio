@@ -13,6 +13,7 @@ again. Edit `docs/docs.js` (the clip player) by hand; the build leaves it alone.
 | `bump_version.py` | Bumps the `?v=` number on every page after a CSS or JS change |
 | `truck/render_site.py` | Renders the home page's truck and its stage from the truck's `.blend` |
 | `truck/pack_site.py` | Packs those renders into `truck/`, drawing Blender's floor grid on the stage (`truck/grid.py`) |
+| `truck/flat_layers.py` | Turns the truck's shadow and light into pictures that need no blend mode (for Safari), for `pack_site.py` |
 | `truck/update_page.py` | Writes the numbers a render changes into `index.html` |
 
 ## Remaking the truck on the home page
@@ -36,6 +37,15 @@ from a set of renders in `truck/`:
   blend of two;
 - the light the headlights add to the truck, and what they throw on the stage
   (`beams.webp`, `pools.webp`).
+
+The shadow and the light on the floor are pictures with transparency, laid
+on as they are; the light in the air (`beams.webp`) is added with a blend
+mode, except in Safari, which gets `beams_flat.webp` instead. Safari blended
+the shadow and the light with nothing behind them, so the truck stood in a
+white box beside a black one (7 December 2026). `flat_layers.py` explains it
+and makes those pictures; `pack_site.py` uses it. To see what Safari shows,
+in any browser, add `?flat-light` to the page's address
+(http://localhost:8000/?flat-light).
 
 It tones them with Blender's own AgX (`agx_lut.png`). Remake them after
 changing the truck scene in Blender. The page reads the frame counts and

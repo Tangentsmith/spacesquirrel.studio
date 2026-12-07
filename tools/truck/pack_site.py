@@ -6,11 +6,16 @@
                     backdrop, the floor, the truck's own shadow, and Blender's floor grid with its
                     red and green axes (grid.py, measured on his viewport) - his camera's frame
                     widened to run the page's width. Opaque, in the scene's view transform (AgX).
-  beams.webp        what the headlights add to the stage, beams and pools, as display-space light
-                    (black is none) for the page to add over stage.webp (mix-blend-mode: plus-lighter)
-                    and to move with the truck when it squashes or leans. The beams' haze fades out
-                    past his frame's left edge: there the cones run on toward and past his camera,
-                    big and hard edged, which his viewport never showed
+  shadow.webp       the truck's shadow: black with an alpha, laid on the stage with plain transparency
+                    (flat_layers.py - a multiply until 7 December 2026, which Safari got wrong)
+  pools.webp        the light the headlights throw on the floor, as a color with an alpha that adds
+                    it to the stage without a blend mode (flat_layers.py)
+  beams.webp        what the headlights add to the air, as display-space light (black is none) for
+                    the page to add over stage.webp (mix-blend-mode: plus-lighter) and to move with
+                    the truck when it squashes or leans. The haze fades out past his frame's left
+                    edge: there the cones run on toward and past his camera, big and hard edged,
+                    which his viewport never showed
+  beams_flat.webp   the same light as a color with an alpha, for Safari (flat_layers.py, truck.js)
   base_A, base_B, door_A_k, door_B_k, wheels_k, lights
                     the truck's layers over its area, linear light SCALE times down
   agx_lut.png       Blender's AgX as a table (render_site.py); truck.js tones the truck with it
@@ -25,6 +30,7 @@ SRC, DST = argv[0], argv[1]
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import grid as G
+import flat_layers as F
 os.makedirs(DST, exist_ok=True)
 site = json.load(open(os.path.join(SRC, 'site.json')))
 W, H = site['plate']
@@ -236,7 +242,8 @@ yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32)
 FADE = (np.clip((1.0 - yy_ / H) / 0.08, 0, 1) * np.clip(xx_ / (0.05 * W), 0, 1)
         * np.clip((W - 1 - xx_) / (0.05 * W), 0, 1))[..., None]
 del yy_, xx_
-# the truck's shadow, laid on with multiply. Greg, 29 November 2026: "I want to have a drop shadow
+# the truck's shadow: what the stage is multiplied by, saved as black with the alpha that does the
+# same (flat_layers.py; Safari got the page's multiply wrong). Greg, 29 November 2026: "I want to have a drop shadow
 # under the truck, on top of the grid background ... It shouldn't completely occlude the grid, max
 # 50% but try and get the drop shadow from scene lighting if possible". Cycles' Shadow Catcher
 # (render_site.py, shadow_catch) gives what of the scene's light the truck keeps from the floor, as
@@ -296,7 +303,7 @@ else:
     cast = real_change(empty - off, 0.75 / 255.0, r=8) & (shade.min(-1) < 1.0 - 0.25 / 255.0)
     shade = np.where(cast[..., None], shade, 1.0)
 shadow_rect = bbox(cast, pad=4)
-sizes['shadow'] = save(crop(shade, shadow_rect), 'shadow')
+sizes['shadow'] = save(F.shadow_rgba(crop(shade, shadow_rect)), 'shadow')
 print('shadow rect', shadow_rect, flush=True)
 # the color for the page's header bar: the stage's just under it. The stage runs on up behind the
 # header (the page's frame sits 3rem under it, with 0.3 of a frame width of stage above the frame,
@@ -321,14 +328,24 @@ on, on_nohaze = load('plate_on')[..., :3], load('plate_on_nohaze')[..., :3]
 pools, haze = on_nohaze - off, on - on_nohaze
 xx = np.arange(W, dtype=np.float32)[None, :]
 haze_fade = smoothstep(ML - 0.30 * FW, ML + 0.02 * FW, xx)[..., None]
+# What each lands on at the top of the page, without the grid's lines: the stage under the shadow,
+# then the pools too, under the beams. The pools, and Safari's beams, are saved as a color and an
+# alpha that add their light to that with no blend mode (flat_layers.py, 7 December 2026)
+under = backdrop * shade
 for name, D in (('pools', pools * FADE), ('beams', haze * haze_fade * FADE)):
     print('%s: below zero at most %.1f levels, %.2f%% of pixels'
           % (name, -255 * D.min(), 100 * (D.min(-1) < -1.0 / 255).mean()), flush=True)
     D = np.clip(D, 0.0, None)
     r = bbox(D.max(-1) > 0.75 / 255.0, pad=4)
-    sizes[name] = save(dither(crop(D, r)), name)
-    if name == 'pools': pools_rect = r
-    else: beams_rect = r
+    light = dither(crop(D, r))
+    if name == 'pools':
+        sizes['pools'] = save(F.light_rgba(light, crop(under, r)), 'pools')
+        pools_rect = r
+    else:
+        sizes['beams'] = save(light, 'beams')
+        sizes['beams_flat'] = save(F.light_rgba(light, crop(under, r)), 'beams_flat')
+        beams_rect = r
+    under = np.minimum(under + D, 1.0)
     print(name, 'rect', r, flush=True)
 
 # --- Blender's AgX as a table, checked against Blender ----------------------------------------

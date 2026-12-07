@@ -34,6 +34,17 @@
   const canvas = stage.querySelector('.truck-canvas');
   const ctx = canvas.getContext('2d');
   const beamsEl = stage.querySelector('.beams');
+  // Safari gets the beams as a picture with transparency, beams_flat.webp, laid on as it is: it drew
+  // the light they add (mix-blend-mode: plus-lighter) as a black box (a friend's screenshot,
+  // 7 December 2026; index.html, the truck's layers). The class goes on once the picture is in, or
+  // Safari shows the old one as it is, black, until then. The same test as index.html's: a system
+  // font only Safari's engine knows. ?flat-light in the page's address does it in any browser, to see
+  // what Safari shows
+  const FLAT = CSS.supports('font', '-apple-system-body') || /[?&]flat-light\b/.test(location.search);
+  if (FLAT && beamsEl) {
+    beamsEl.addEventListener('load', () => beamsEl.classList.add('is-flat'), { once: true });
+    beamsEl.src = ROOT + 'beams_flat.webp' + VERSION;
+  }
   const svg = stage.querySelector('svg');
   const hint = document.querySelector('.stage-hint');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

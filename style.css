@@ -68,7 +68,7 @@ html::before{left:0;right:0;top:var(--stage-top);margin-top:calc(var(--stage-fw)
   -webkit-mask-image:var(--stage-fade);mask-image:var(--stage-fade)}
 body::before{left:var(--stage-left);top:var(--stage-top);margin-top:calc(var(--stage-fw) * -.3);
   width:calc(var(--stage-fw) * 2.1);aspect-ratio:3150/2194;
-  background:url(truck/stage.webp?v=943625) 0 0/100% 100% no-repeat;
+  background:url(truck/stage.webp?v=943626) 0 0/100% 100% no-repeat;
   -webkit-mask-image:var(--stage-fade),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
   mask-image:var(--stage-fade),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
   -webkit-mask-composite:source-in;mask-composite:intersect}

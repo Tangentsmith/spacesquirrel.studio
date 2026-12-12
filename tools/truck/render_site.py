@@ -1,7 +1,7 @@
 """Render the website's truck graphic from Greg's saved truck scene, as his viewport shows it, from
 his own camera (29 November 2026). Opened in a background Blender and never saved:
 
-    blender -b SemitruckCarToon.blend --factory-startup -P render_site.py -- <out dir> <mode> [frame width] [keep=A,B] [show=A,B]
+    blender -b SemitruckCarToon.blend --factory-startup -P render_site.py -- <out dir> <mode> [frame width] [keep=A,B] [show=A,B] [margins=L,R,T,B]
 
 (tools/README.md, "Remaking the truck on the home page", has the whole procedure.)
 
@@ -33,6 +33,8 @@ anymore." So the page is now a picture of the scene's own stage with the truck d
 
 modes: "all" renders everything the page needs. "probe" (plate_off, plate_on, seen_A, seen_B and
 agx_lut only), "plates", "bare", "ref", "box" and "paneltest" are checks along the way (each below).
+"banner" renders the stage's plates and the truck once, as it first shows, for a still picture made
+from them (brand/banners/superhive/build_banner.py, 12 December 2026).
 """
 import bpy, sys, os, json, math
 from mathutils import Vector
@@ -45,6 +47,10 @@ FW = int(argv[2]) if len(argv) > 2 and argv[2].isdigit() else 1500   # his camer
 KEEP = set(next((a[5:] for a in argv if a.startswith('keep=')), '').split(',')) - {''}
 # show=A,B: glowing panels to leave in the camera's sight, so EEVEE takes their light
 SHOW = set(next((a[5:] for a in argv if a.startswith('show=')), '').split(',')) - {''}
+# margins=L,R,T,B: room round his frame, as fractions of its width (below). A banner wider than the
+# page's stage asks for more to one side (brand/banners/superhive, 12 December 2026); the page's own
+# when left out
+MARGINS = next((a[8:] for a in argv if a.startswith('margins=')), '')
 os.makedirs(OUT, exist_ok=True)
 SCALE = 3.0            # the truck's layers are linear light this many times down: values to 3.0, past
                        # which AgX shows white anyway, fit in the 8 bits the page gets
@@ -64,11 +70,12 @@ print('camera', cam.name, 'lens', round(cd.lens, 3), 'view', VIEW, flush=True)
 # --- the frame: his camera's (1920 x 1080), FW wide, widened by margins at the same pixels per meter
 cd.sensor_fit = 'HORIZONTAL'
 FH = round(FW * scene.render.resolution_y / scene.render.resolution_x)
-ML, MR = round(0.55 * FW), round(0.55 * FW)
 # below: floor down past the copy and buttons, to the page's first line (Greg: "the grid needs to
 # extend all the way to the bottom of the opening section. Fades off to the first horizontal line").
 # More room below moves nothing above: his frame stays MT from the top.
-MT, MB = round(0.30 * FW), round(0.60 * FW)
+FL, FR, FT, FB = [float(v) for v in MARGINS.split(',')] if MARGINS else (0.55, 0.55, 0.30, 0.60)
+ML, MR = round(FL * FW), round(FR * FW)
+MT, MB = round(FT * FW), round(FB * FW)
 W1, H1 = FW + ML + MR, FH + MT + MB
 sx, sy = cd.shift_x, cd.shift_y
 cd.lens *= FW / W1
@@ -239,8 +246,18 @@ if MODE == 'ref':                        # his frame alone, lights on: to compar
     bpy.ops.render.render(write_still=True)
     sys.exit(0)
 
+# the headlamps, where they sit in the plate: the lamps Carpaint's Lights switches (a driver on the
+# light's energy). A still picture lines things up with the beams by them (build_banner.py)
+def _switched(o):
+    ad = o.data.animation_data if o.type == 'LIGHT' else None
+    return bool(ad) and any(t.id is body and 'Lights' in (t.data_path or '')
+                            for fc in ad.drivers for v in fc.driver.variables for t in v.targets)
+LAMPS = {o.name: [round(v, 1) for v in project(o.matrix_world.translation)[:2]]
+         for o in scene.objects if _switched(o) and o.data.type == 'SPOT'}
+print('headlamps', LAMPS, flush=True)
+
 with open(os.path.join(OUT, 'site.json'), 'w') as f:
-    json.dump({'plate': [W1, H1], 'frame': [ML, MT, FW, FH], 'area': AREA, 'box': BOX,
+    json.dump({'plate': [W1, H1], 'frame': [ML, MT, FW, FH], 'area': AREA, 'box': BOX, 'lamps': LAMPS,
                'panels': {n: [[x, y] for x, y, z in q] for n, q in QUADS.items()}, 'scale': SCALE,
                'camera': {'matrix': [list(row) for row in cam.matrix_world], 'lens': cd.lens,
                           'sensor': cd.sensor_width, 'shift': [cd.shift_x, cd.shift_y]},
@@ -519,6 +536,22 @@ for o in beams:
 lights(False)
 shadow_catch()                           # the truck's drop shadow, in Cycles (above)
 if MODE == 'plates':                     # the stage alone: the truck's layers sit where they did
+    sys.exit(0)
+if MODE == 'banner':
+    # The truck once, as it first shows - its paint, lights on, door shut, wheels straight - in AgX
+    # over its area (the poster, as below), and its shape: a still picture lays it on the stage
+    # without truck.js (brand/banners/superhive/build_banner.py, 12 December 2026)
+    border(True); seen(True)
+    setp(body, 'Paint Hue', PAINT[0]); setp(body, 'Paint Saturation', PAINT[1]); setp(body, 'Paint Brightness', PAINT[2])
+    lights(True)
+    render('poster')
+    lights(False)
+    # its shape, front wheels and all: the floor gone, and the panel out of sight as for door_T
+    look_linear()
+    ground.hide_render = True
+    for n in QUADS:
+        O[n].visible_camera = False
+    render('shape')
     sys.exit(0)
 
 # --- the truck on its floor, in AgX, over the truck's area: its reflection in the floor --------

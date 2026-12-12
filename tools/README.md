@@ -104,7 +104,10 @@ In **PowerShell** (Start menu, type `PowerShell`, open it), with the truck's
 
 `render_site.py`'s other modes, in place of `all` in step 2, are quicker
 checks: `probe` renders the stage and the truck without its layers, and
-`ref` renders the camera's frame as the scene looks.
+`ref` renders the camera's frame as the scene looks. `banner` renders the
+stage and the truck once, for a still picture; with `margins=L,R,T,B` it
+widens the stage to one side (the Superhive banner,
+`brand/banners/superhive/README.md`).
 
 The home page's styles are its own, inside `index.html`. Every other page
 uses `style.css`.

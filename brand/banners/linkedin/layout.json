@@ -1,0 +1,27 @@
+{
+ "size_1x": [
+  1512,
+  256
+ ],
+ "truck": [
+  1022.0,
+  23.0,
+  266.4,
+  204.8
+ ],
+ "wordmark": [
+  415.8,
+  102.4,
+  532.5,
+  72.7
+ ],
+ "margin_1x": 415.8,
+ "options": {
+  "size": "1512x256",
+  "left": "0.275",
+  "wordmark": "2.6",
+  "fade": "none",
+  "name": "tangentsmith_linkedin",
+  "jpg": "95"
+ }
+}

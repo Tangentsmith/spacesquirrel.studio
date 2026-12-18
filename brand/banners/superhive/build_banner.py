@@ -37,7 +37,15 @@ Options (key=value), all optional:
                     reference's 0.48 (204 / 425), brought in a quarter ("a little closer")
   wordmark_y=0.0    moves the wordmark down (+) or up (-), of the banner's height; 0 centers it on
                     the headlamps' height, as in the reference
-  fade=0.78,1.0     the bottom fade: starts, and is all transparent, there, of the banner's height
+  fade=0.78,1.0     the bottom fade: starts, and is all transparent, there, of the banner's height;
+                    fade=none leaves the banner solid to its bottom edge
+  left=<fraction>   the wordmark's left, of the banner's width, in place of centering the wordmark and
+                    truck as a group: LinkedIn's page logo covers a cover image's lower left
+                    (brand/banners/linkedin, Greg, 18 December 2026: "I want the wordmark to fit
+                    instead of falling behind the logo")
+  name=<name>       the files' name before the size: tangentsmith_superhive by default
+  jpg=<quality>     also written as a JPEG of that quality (95, say), for a site that asks for one;
+                    a JPEG has no transparency, so only with fade=none
   step=comp         stage | beams | comp: what the preview shows (each writes its layers)
   out=<folder>      where to write: this script's folder by default
 """
@@ -59,7 +67,13 @@ TOP = float(OPT.get('top', 0.09))
 WM_W = float(OPT.get('wordmark', 2.03 * 1.25 * 0.85))
 GAP = float(OPT.get('gap', 0.36))
 WM_DY = float(OPT.get('wordmark_y', 0.0))
-FADE0, FADE1 = (float(v) for v in OPT.get('fade', '0.78,1.0').split(','))
+FADE = OPT.get('fade', '0.78,1.0')
+FADE0, FADE1 = (2.0, 3.0) if FADE == 'none' else (float(v) for v in FADE.split(','))   # 2: below the banner
+LEFT = float(OPT['left']) if 'left' in OPT else None
+NAME = OPT.get('name', 'tangentsmith_superhive')
+JPG = int(OPT.get('jpg', 0))
+if JPG and FADE != 'none':
+    raise SystemExit('build_banner: a JPEG has no transparency; use fade=none with jpg=')
 STEP = OPT.get('step', 'comp')
 OUT = OPT.get('out', HERE)
 LAYERS = os.path.join(OUT, 'layers')
@@ -317,14 +331,16 @@ gap = GAP * truck_h
 margin = (W2 - (wm_w + gap + truck_w)) / 2.0
 if margin < 0:
     raise SystemExit('build_banner: the wordmark and truck are wider than the banner; make truck= or wordmark= smaller')
-truck_x = margin + wm_w + gap                     # the truck's left in the banner
+wm_x = margin if LEFT is None else LEFT * W2
+truck_x = wm_x + wm_w + gap                       # the truck's left in the banner
+if truck_x + truck_w > W2:
+    raise SystemExit('build_banner: the truck runs off the right; make left=, truck= or wordmark= smaller')
 truck_y = TOP * H2
 CX0 = tx0 - truck_x / S                           # the banner's top left, in the plate
 CY0 = ty0 - truck_y / S
 cx1, cy1 = CX0 + W2 / S, CY0 + H2 / S
 lamps = list(site.get('lamps', {}).values())
 lamp_y = (np.mean([p[1] for p in lamps]) - CY0) * S if lamps else H2 * 0.5
-wm_x = margin
 wm_y = lamp_y - wm_h / 2.0 + WM_DY * H2
 print('layout (2x): truck %.0f x %.0f at %.0f, %.0f; wordmark %.0f x %.0f at %.0f, %.0f; margins %.0f; '
       'plate %.3f px per banner px' % (truck_w, truck_h, truck_x, truck_y, wm_w, wm_h, wm_x, wm_y, margin, 1 / S),
@@ -508,13 +524,31 @@ def outline(img, x, y, w, h, color=(1.0, 0.55, 0.2), t=2):
 
 # pages to look at it on: the site's near-black, and white
 PAGES = {'dark': np.array([7.0, 8.0, 10.0]) / 255.0, 'light': np.array([1.0, 1.0, 1.0])}
+def save_jpg(arr, path, quality):
+    """arr: top-first (h, w, 3) in 0..1, as a JPEG, dithered as save() does."""
+    h, w = arr.shape[:2]
+    n = (rng.random((h, w, 3), dtype=np.float32) - rng.random((h, w, 3), dtype=np.float32)) / 255.0
+    px = np.concatenate([np.clip(arr + n, 0, 1), np.ones((h, w, 1), np.float32)], -1)
+    img = bpy.data.images.new(os.path.basename(path), w, h, alpha=False, float_buffer=False)
+    img.colorspace_settings.name = 'Non-Color'
+    img.pixels.foreach_set(np.flipud(px).astype(np.float32).ravel())
+    img.file_format = 'JPEG'
+    img.filepath_raw = path
+    img.save(filepath=path, quality=quality)
+    bpy.data.images.remove(img)
+    print('wrote', os.path.basename(path), flush=True)
+
+
 img2, alpha2 = compose(STEP)
 if STEP == 'comp':
-    save(straight(img2, alpha2), os.path.join(OUT, 'tangentsmith_superhive_%dx%d.png' % (W2, H2)))
+    save(straight(img2, alpha2), os.path.join(OUT, '%s_%dx%d.png' % (NAME, W2, H2)))
     img1 = img2.reshape(H1X, 2, W1X, 2, 3).mean((1, 3))          # premultiplied, so averaging is right
     alpha1 = alpha2.reshape(H1X, 2, W1X, 2).mean((1, 3))
-    save(straight(img1, alpha1), os.path.join(OUT, 'tangentsmith_superhive_%dx%d.png' % (W1X, H1X)))
-    for name, page in PAGES.items():
+    save(straight(img1, alpha1), os.path.join(OUT, '%s_%dx%d.png' % (NAME, W1X, H1X)))
+    if JPG:
+        save_jpg(img2, os.path.join(OUT, '%s_%dx%d.jpg' % (NAME, W2, H2)), JPG)
+        save_jpg(img1, os.path.join(OUT, '%s_%dx%d.jpg' % (NAME, W1X, H1X)), JPG)
+    for name, page in PAGES.items() if FADE != 'none' else ():    # a solid banner looks the same on any page
         save(over(img2, alpha2, page), os.path.join(OUT, 'preview_comp_on_%s.png' % name))
 else:
     # where the truck and the wordmark will go, outlined
@@ -523,5 +557,5 @@ else:
     save(pre, os.path.join(OUT, 'preview_%s.png' % STEP))
 json.dump({'size_1x': [W1X, H1X], 'truck': [round(truck_x / 2, 1), round(truck_y / 2, 1), round(truck_w / 2, 1), round(truck_h / 2, 1)],
            'wordmark': [round(wm_x / 2, 1), round(wm_y / 2, 1), round(wm_w / 2, 1), round(wm_h / 2, 1)],
-           'margin_1x': round(margin / 2, 1), 'options': OPT},
+           'margin_1x': round(wm_x / 2, 1), 'options': OPT},
           open(os.path.join(OUT, 'layout.json'), 'w'), indent=1)
